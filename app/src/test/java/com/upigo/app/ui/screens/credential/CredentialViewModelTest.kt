@@ -1,5 +1,6 @@
 package com.upigo.app.ui.screens.credential
 
+import android.graphics.Bitmap
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.upigo.app.core.hardware.BarcodeQrGenerator
@@ -13,9 +14,11 @@ import com.upigo.app.testdoubles.FakeSettingsRepository
 import com.upigo.app.testdoubles.MainDispatcherRule
 import com.upigo.app.ui.components.UiState
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,4 +153,111 @@ class CredentialViewModelTest {
             cancelAndIgnoreRemainingEvents()
         }
     }
+
+    @Test
+    fun `savedStateHandle restores form draft and flip state across recreation`() = runTest {
+        val repo = FakeCredentialRepository(
+            StudentCredential(
+                id = "c1",
+                userId = "u1",
+                fullName = "Ana López",
+                boleta = "2023600001",
+                email = "ana@ipn.mx",
+                career = "Ing. Industrial"
+            )
+        )
+        val handle = SavedStateHandle(
+            mapOf(
+                CredentialViewModel.KEY_IS_FLIPPED to true,
+                CredentialViewModel.KEY_IS_EDITING to true,
+                CredentialViewModel.KEY_FULL_NAME to "Ana María López",
+                CredentialViewModel.KEY_BOLETA to "2024600123",
+                CredentialViewModel.KEY_EMAIL to "ana.maria@ipn.mx",
+                CredentialViewModel.KEY_CAREER to "Ing. en Informática",
+                CredentialViewModel.KEY_INSTITUTION to "UNAM - FI",
+                CredentialViewModel.KEY_IS_IPN to false
+            )
+        )
+        val vm = createViewModel(credRepo = repo, savedStateHandle = handle)
+
+        assertTrue(vm.formState.value.isOpen)
+        assertEquals("Ana María López", vm.formState.value.fullName)
+        assertEquals("2024600123", vm.formState.value.boleta)
+        assertEquals("ana.maria@ipn.mx", vm.formState.value.email)
+        assertEquals("Ing. en Informática", vm.formState.value.career)
+        assertEquals("UNAM - FI", vm.formState.value.institution)
+        assertFalse(vm.formState.value.isIpnInstitution)
+
+        vm.uiState.test {
+            val content = awaitItem() as UiState.Content
+            assertTrue(content.data.isFlipped)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `rapid boleta updates cancel prior barcodeJob so superseded generation does not overwrite newer codes`() =
+        runTest {
+            val initial = StudentCredential(
+                id = "c1",
+                userId = "u1",
+                fullName = "Ana López",
+                boleta = "2023600001",
+                email = "ana@ipn.mx",
+                career = "Ing. Industrial"
+            )
+            val repo = FakeCredentialRepository(initial)
+            val generator = mockk<BarcodeQrGenerator>()
+            val firstQrGate = CompletableDeferred<Result<Bitmap>>()
+            val mockQr1 = mockk<Bitmap>(relaxed = true)
+            val mockQr2 = mockk<Bitmap>(relaxed = true)
+            val mockBar2 = mockk<Bitmap>(relaxed = true)
+
+            coEvery { generator.generateQrBitmap("2023600001", any(), any(), any()) } coAnswers {
+                firstQrGate.await()
+            }
+            coEvery { generator.generateQrBitmap("2023600002", any(), any(), any()) } returns Result.success(mockQr2)
+            coEvery {
+                generator.generateBarcode128Bitmap("2023600002", any(), any(), any(), any())
+            } returns Result.success(mockBar2)
+
+            val vm = CredentialViewModel(
+                credentialRepository = repo,
+                settingsRepository = FakeSettingsRepository(),
+                barcodeQrGenerator = generator,
+                imageCompressor = mockk(relaxed = true),
+                validateRequiredFieldUseCase = ValidateRequiredFieldUseCase(),
+                validateBoletaUseCase = ValidateBoletaUseCase(),
+                validateEmailUseCase = ValidateEmailUseCase(),
+                savedStateHandle = SavedStateHandle()
+            )
+
+            vm.uiState.test {
+                val firstEmission = awaitItem() as UiState.Content
+                assertEquals("2023600001", firstEmission.data.credential.boleta)
+
+                // Rapidly change boleta while first barcodeJob is still suspended
+                repo.saveCredential(initial.copy(boleta = "2023600002"))
+
+                var latest = awaitItem() as UiState.Content
+                if (latest.data.qrBitmap == null) {
+                    latest = awaitItem() as UiState.Content
+                }
+                assertEquals("2023600002", latest.data.credential.boleta)
+                assertEquals(mockQr2, latest.data.qrBitmap)
+                assertEquals(mockBar2, latest.data.barcodeBitmap)
+
+                // Release suspended first job and verify it was cancelled and does not overwrite newer codes
+                firstQrGate.complete(Result.success(mockQr1))
+                expectNoEvents()
+
+                val currentState = vm.uiState.value as UiState.Content
+                assertEquals(mockQr2, currentState.data.qrBitmap)
+                assertEquals(mockBar2, currentState.data.barcodeBitmap)
+                coVerify(exactly = 0) {
+                    generator.generateBarcode128Bitmap("2023600001", any(), any(), any(), any())
+                }
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
 }

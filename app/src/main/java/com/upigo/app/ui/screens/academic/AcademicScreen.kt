@@ -334,10 +334,11 @@ private fun SemesterGpaCanvasChart(semesterStats: List<SemesterStats>) {
                         .fillMaxWidth()
                         .height(176.dp)
                 ) {
-                    val leftPad = 36f
-                    val bottomPad = 42f
-                    val topPad = 24f
-                    val chartWidth = (size.width - leftPad - 12f).coerceAtLeast(1f)
+                    val leftPad = 24.dp.toPx()
+                    val bottomPad = 24.dp.toPx()
+                    val topPad = 16.dp.toPx()
+                    val rightPad = 8.dp.toPx()
+                    val chartWidth = (size.width - leftPad - rightPad).coerceAtLeast(1f)
                     val chartHeight = (size.height - topPad - bottomPad).coerceAtLeast(1f)
 
                     // Passing grade (6.0) dashed reference line
@@ -346,18 +347,22 @@ private fun SemesterGpaCanvasChart(semesterStats: List<SemesterStats>) {
                         color = guideColor,
                         start = Offset(leftPad, passingY),
                         end = Offset(leftPad + chartWidth, passingY),
-                        strokeWidth = 2f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                        strokeWidth = 1.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(
+                            floatArrayOf(5.dp.toPx(), 4.dp.toPx()),
+                            0f
+                        )
                     )
                     drawText(
                         textMeasurer = textMeasurer,
                         text = "6.0",
-                        topLeft = Offset(0f, passingY - 12f),
+                        topLeft = Offset(0f, passingY - 7.dp.toPx()),
                         style = TextStyle(fontSize = 10.sp, color = labelColor)
                     )
 
                     val slotWidth = chartWidth / gradedSemesters.size.coerceAtLeast(1)
-                    val barWidth = (slotWidth * 0.48f).coerceIn(18f, 64f)
+                    val barWidth = (slotWidth * 0.48f).coerceIn(12.dp.toPx(), 32.dp.toPx())
+                    val barCorner = 4.dp.toPx()
                     val linePath = Path()
 
                     gradedSemesters.forEachIndexed { index, sem ->
@@ -372,7 +377,7 @@ private fun SemesterGpaCanvasChart(semesterStats: List<SemesterStats>) {
                             color = barColor.copy(alpha = 0.85f),
                             topLeft = Offset(barLeft, barTop),
                             size = Size(barWidth, barHeight),
-                            cornerRadius = CornerRadius(10f, 10f)
+                            cornerRadius = CornerRadius(barCorner, barCorner)
                         )
 
                         if (index == 0) {
@@ -385,13 +390,16 @@ private fun SemesterGpaCanvasChart(semesterStats: List<SemesterStats>) {
                         drawText(
                             textMeasurer = textMeasurer,
                             text = gpaLabel,
-                            topLeft = Offset(centerX - 16f, (barTop - 22f).coerceAtLeast(0f)),
+                            topLeft = Offset(
+                                centerX - 10.dp.toPx(),
+                                (barTop - 14.dp.toPx()).coerceAtLeast(0f)
+                            ),
                             style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = labelColor)
                         )
                         drawText(
                             textMeasurer = textMeasurer,
                             text = "S${sem.semester}",
-                            topLeft = Offset(centerX - 12f, topPad + chartHeight + 8f),
+                            topLeft = Offset(centerX - 8.dp.toPx(), topPad + chartHeight + 4.dp.toPx()),
                             style = TextStyle(fontSize = 11.sp, color = labelColor)
                         )
                     }
@@ -400,7 +408,7 @@ private fun SemesterGpaCanvasChart(semesterStats: List<SemesterStats>) {
                         drawPath(
                             path = linePath,
                             color = secondaryColor,
-                            style = Stroke(width = 4f, cap = StrokeCap.Round)
+                            style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
                         )
                     }
                 }
@@ -438,7 +446,7 @@ private fun AcademicDistributionCanvasChart(stats: AcademicStats) {
                 horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.lg)
             ) {
                 Canvas(modifier = Modifier.size(112.dp)) {
-                    val strokeWidth = 22f
+                    val strokeWidth = 8.dp.toPx()
                     val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
                     val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
 

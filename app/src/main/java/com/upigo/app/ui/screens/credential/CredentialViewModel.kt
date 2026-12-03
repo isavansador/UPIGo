@@ -17,6 +17,7 @@ import com.upigo.app.ui.components.UiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -103,6 +104,7 @@ class CredentialViewModel @Inject constructor(
     val feedbackMessages: SharedFlow<String> = _feedbackMessages.asSharedFlow()
 
     private var lastEncodedBoleta: String = ""
+    private var barcodeJob: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<UiState<CredentialUiData>> = retryTrigger
@@ -125,6 +127,7 @@ class CredentialViewModel @Inject constructor(
                         lastEncodedBoleta = credential.boleta
                         generateBarcodes(credential.boleta)
                     } else if (credential.boleta.isBlank() && lastEncodedBoleta.isNotBlank()) {
+                        barcodeJob?.cancel()
                         lastEncodedBoleta = ""
                         generatedCodesFlow.value = null to null
                     }
@@ -154,7 +157,8 @@ class CredentialViewModel @Inject constructor(
         )
 
     private fun generateBarcodes(boleta: String) {
-        viewModelScope.launch {
+        barcodeJob?.cancel()
+        barcodeJob = viewModelScope.launch {
             val qr = barcodeQrGenerator.generateQrBitmap(boleta).getOrNull()
             val barcode = barcodeQrGenerator.generateBarcode128Bitmap(boleta).getOrNull()
             generatedCodesFlow.value = qr to barcode
