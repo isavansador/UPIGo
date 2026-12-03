@@ -1,0 +1,21 @@
+# Gradle & Build outputs
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local / IDE / OS
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+*.hprof
+.externalNativeBuild/
+.cxx/
+
+# Defensive R2 & Firebase local secrets exclusions
+*.jks
+*.keystore
+keystore.properties
+google-services.json
