@@ -1,6 +1,6 @@
 package com.upigo.app.ui.screens.auth
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,11 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhonelinkSetup
-import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,18 +40,26 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upigo.app.ui.components.InstitutionalCrest
+import com.upigo.app.ui.components.InstitutionalHeroBackground
+import com.upigo.app.ui.theme.PolytechnicGold
+import com.upigo.app.ui.theme.PolytechnicGoldLight
 import com.upigo.app.ui.theme.UpigoSpacing
 import com.upigo.app.ui.theme.semanticColors
 
@@ -54,7 +67,8 @@ import com.upigo.app.ui.theme.semanticColors
 fun LoginScreen(
     viewModel: AuthViewModel,
     onNavigateToRegister: () -> Unit,
-    onLoginSuccess: () -> Unit = {}
+    onLoginSuccess: () -> Unit = {},
+    onReplayIntro: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -62,151 +76,220 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(UpigoSpacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
+                .padding(bottom = innerPadding.calculateBottomPadding() + UpigoSpacing.xl),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(UpigoSpacing.md))
-
+            // Curved Institutional Hero Header
             Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
             ) {
-                Icon(
-                    imageVector = Icons.Outlined.School,
-                    contentDescription = "UPIGo",
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-
-            Text(
-                text = "UPIGo",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "Tu asistente académico IPN — UPIICSA y más instituciones",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            if (!state.isCloudConfigured) {
-                LocalModeNoticeCard()
-            }
-
-            Spacer(modifier = Modifier.height(UpigoSpacing.xs))
-
-            OutlinedTextField(
-                value = state.loginEmail,
-                onValueChange = viewModel::onLoginEmailChanged,
-                label = { Text("Correo electrónico") },
-                leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
-                isError = state.loginEmailError != null,
-                supportingText = state.loginEmailError?.let { error -> { Text(error) } },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = state.loginPassword,
-                onValueChange = viewModel::onLoginPasswordChanged,
-                label = { Text("Contraseña") },
-                leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
-                trailingIcon = {
-                    IconButton(
-                        onClick = viewModel::togglePasswordVisibility,
-                        modifier = Modifier.defaultMinSize(
-                            minWidth = UpigoSpacing.minTouchTarget,
-                            minHeight = UpigoSpacing.minTouchTarget
-                        )
+                InstitutionalHeroBackground(
+                    modifier = Modifier.fillMaxWidth(),
+                    showCampusArt = true,
+                    artAlpha = 0.34f
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(
+                                horizontal = UpigoSpacing.xl,
+                                vertical = UpigoSpacing.xl
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
                     ) {
-                        Icon(
-                            imageVector = if (state.isPasswordVisible) {
-                                Icons.Outlined.VisibilityOff
-                            } else {
-                                Icons.Outlined.Visibility
-                            },
-                            contentDescription = if (state.isPasswordVisible) {
-                                "Ocultar contraseña"
-                            } else {
-                                "Mostrar contraseña"
-                            }
+                        InstitutionalCrest(
+                            modifier = Modifier.size(96.dp),
+                            institution = "IPN - UPIICSA",
+                            isIpn = true
+                        )
+
+                        Surface(
+                            color = PolytechnicGold.copy(alpha = 0.18f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, PolytechnicGoldLight.copy(alpha = 0.55f))
+                        ) {
+                            Text(
+                                text = "IPN • UPIICSA",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PolytechnicGoldLight,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            )
+                        }
+
+                        Text(
+                            text = "UPIGo",
+                            style = MaterialTheme.typography.headlineLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Tu asistente académico IPN — UPIICSA y más instituciones",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.88f),
+                            textAlign = TextAlign.Center
                         )
                     }
-                },
-                visualTransformation = if (state.isPasswordVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-                isError = state.loginPasswordError != null,
-                supportingText = state.loginPasswordError?.let { error -> { Text(error) } },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { viewModel.submitLogin(onLoginSuccess) }
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
+                }
+            }
 
-            state.loginSubmitError?.let { error ->
-                Surface(
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = UpigoSpacing.lg, vertical = UpigoSpacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
+            ) {
+                if (!state.isCloudConfigured) {
+                    LocalModeNoticeCard()
+                }
+
+                ElevatedCard(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.small
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.elevatedCardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+                    ),
+                    elevation = CardDefaults.elevatedCardElevation(defaultElevation = 3.dp)
                 ) {
-                    Text(
-                        text = error,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.padding(UpigoSpacing.md)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(UpigoSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
+                    ) {
+                        Text(
+                            text = "Acceso Estudiantil",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        OutlinedTextField(
+                            value = state.loginEmail,
+                            onValueChange = viewModel::onLoginEmailChanged,
+                            label = { Text("Correo electrónico") },
+                            leadingIcon = { Icon(Icons.Outlined.Email, contentDescription = null) },
+                            isError = state.loginEmailError != null,
+                            supportingText = state.loginEmailError?.let { error -> { Text(error) } },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Email,
+                                imeAction = ImeAction.Next
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = state.loginPassword,
+                            onValueChange = viewModel::onLoginPasswordChanged,
+                            label = { Text("Contraseña") },
+                            leadingIcon = { Icon(Icons.Outlined.Lock, contentDescription = null) },
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = viewModel::togglePasswordVisibility,
+                                    modifier = Modifier.defaultMinSize(
+                                        minWidth = UpigoSpacing.minTouchTarget,
+                                        minHeight = UpigoSpacing.minTouchTarget
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.isPasswordVisible) {
+                                            Icons.Outlined.VisibilityOff
+                                        } else {
+                                            Icons.Outlined.Visibility
+                                        },
+                                        contentDescription = if (state.isPasswordVisible) {
+                                            "Ocultar contraseña"
+                                        } else {
+                                            "Mostrar contraseña"
+                                        }
+                                    )
+                                }
+                            },
+                            visualTransformation = if (state.isPasswordVisible) {
+                                VisualTransformation.None
+                            } else {
+                                PasswordVisualTransformation()
+                            },
+                            isError = state.loginPasswordError != null,
+                            supportingText = state.loginPasswordError?.let { error -> { Text(error) } },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { viewModel.submitLogin(onLoginSuccess) }
+                            ),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        state.loginSubmitError?.let { error ->
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = MaterialTheme.shapes.small
+                            ) {
+                                Text(
+                                    text = error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(UpigoSpacing.md)
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(UpigoSpacing.xs))
+
+                        Button(
+                            onClick = { viewModel.submitLogin(onLoginSuccess) },
+                            enabled = !state.isSubmitting,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                        ) {
+                            if (state.isSubmitting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text("Iniciar sesión")
+                            }
+                        }
+
+                        OutlinedButton(
+                            onClick = onNavigateToRegister,
+                            enabled = !state.isSubmitting,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                        ) {
+                            Text("Crear cuenta estudiantil")
+                        }
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(UpigoSpacing.xs))
-
-            Button(
-                onClick = { viewModel.submitLogin(onLoginSuccess) },
-                enabled = !state.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
-            ) {
-                if (state.isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
+                TextButton(
+                    onClick = onReplayIntro,
+                    modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.PlayCircleOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
-                } else {
-                    Text("Iniciar sesión")
+                    Spacer(modifier = Modifier.width(UpigoSpacing.xs))
+                    Text("Ver video introductorio")
                 }
-            }
-
-            OutlinedButton(
-                onClick = onNavigateToRegister,
-                enabled = !state.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
-            ) {
-                Text("Crear cuenta estudiantil")
             }
         }
     }

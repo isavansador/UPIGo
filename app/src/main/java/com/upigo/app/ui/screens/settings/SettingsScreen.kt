@@ -11,11 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -40,11 +43,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upigo.app.domain.model.ThemeMode
 import com.upigo.app.ui.components.ConnectivityBanner
+import com.upigo.app.ui.components.InstitutionalCrest
 import com.upigo.app.ui.components.StateScaffold
 import com.upigo.app.ui.theme.UpigoSpacing
 import java.time.Instant
@@ -55,7 +62,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    viewModel: SettingsViewModel
+    viewModel: SettingsViewModel,
+    onReplayIntro: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -265,6 +273,60 @@ fun SettingsScreen(
                                         modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
                                     )
                                 }
+                            }
+                        }
+                    }
+
+                    // Identity & Intro Replay Card
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(UpigoSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                InstitutionalCrest(
+                                    modifier = Modifier.size(52.dp),
+                                    institution = content.settings.institutionName,
+                                    isIpn = content.settings.institutionName.contains("IPN", ignoreCase = true) ||
+                                        content.settings.institutionName.contains("UPIICSA", ignoreCase = true)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Identidad Institucional y Presentación",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = content.settings.institutionName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onReplayIntro,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PlayCircleOutline,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(UpigoSpacing.sm))
+                                Text("Reproducir video introductorio")
                             }
                         }
                     }

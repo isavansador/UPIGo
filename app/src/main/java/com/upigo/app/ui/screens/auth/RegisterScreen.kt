@@ -42,12 +42,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upigo.app.ui.components.InstitutionalCrest
+import com.upigo.app.ui.components.InstitutionalHeroBackground
+import com.upigo.app.ui.theme.PolytechnicGoldLight
 import com.upigo.app.ui.theme.UpigoSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,6 +97,50 @@ fun RegisterScreen(
         ) {
             if (!state.isCloudConfigured) {
                 LocalModeNoticeCard()
+            }
+
+            InstitutionalHeroBackground(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large),
+                showCampusArt = false
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(UpigoSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    InstitutionalCrest(
+                        modifier = Modifier.size(56.dp),
+                        institution = state.institution.ifBlank { "IPN - UPIICSA" },
+                        isIpn = state.isIpnInstitution
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (state.isIpnInstitution) {
+                                "Identidad Politécnica"
+                            } else {
+                                "Identidad Escolar Personalizada"
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PolytechnicGoldLight,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = state.institution.ifBlank { "IPN - UPIICSA" },
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = state.career.ifBlank { "Tu credencial digital se creará al registrarte" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.84f)
+                        )
+                    }
+                }
             }
 
             Surface(

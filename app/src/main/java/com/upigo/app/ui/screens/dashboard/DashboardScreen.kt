@@ -1,5 +1,6 @@
 package com.upigo.app.ui.screens.dashboard
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -25,7 +27,9 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -44,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upigo.app.core.notifications.ReminderTimeCalculator
@@ -51,10 +56,15 @@ import com.upigo.app.domain.model.ClassSchedule
 import com.upigo.app.domain.model.Exam
 import com.upigo.app.domain.model.StudyTask
 import com.upigo.app.domain.model.TaskPriority
+import com.upigo.app.ui.components.AnimatedGpaRingGauge
 import com.upigo.app.ui.components.ConnectivityBanner
+import com.upigo.app.ui.components.InstitutionalCrest
+import com.upigo.app.ui.components.InstitutionalHeroBackground
 import com.upigo.app.ui.components.StateScaffold
 import com.upigo.app.ui.components.SyncStatusBadge
+import com.upigo.app.ui.theme.PolytechnicGoldLight
 import com.upigo.app.ui.theme.UpigoSpacing
+import com.upigo.app.ui.theme.UpiicsaEmeraldLight
 import com.upigo.app.ui.theme.semanticColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -83,26 +93,44 @@ fun DashboardScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = if (header.studentName.isNotBlank()) {
-                                "Hola, ${header.studentName.substringBefore(' ')}"
-                            } else {
-                                "Inicio UPIGo"
-                            },
-                            style = MaterialTheme.typography.titleLarge
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    ) {
+                        InstitutionalCrest(
+                            modifier = Modifier.size(40.dp),
+                            institution = header.institution,
+                            isIpn = header.institution.contains("IPN", ignoreCase = true) ||
+                                header.institution.contains("UPIICSA", ignoreCase = true)
                         )
-                        Text(
-                            text = header.institution,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                            Text(
+                                text = if (header.studentName.isNotBlank()) {
+                                    "Hola, ${header.studentName.substringBefore(' ')}"
+                                } else {
+                                    "Inicio UPIGo"
+                                },
+                                style = MaterialTheme.typography.titleLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = header.institution,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 },
                 actions = {
-                    TextButton(
+                    FilledTonalButton(
                         onClick = onNavigateToCredential,
-                        modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                        contentPadding = PaddingValues(horizontal = UpigoSpacing.md, vertical = 0.dp),
+                        modifier = Modifier
+                            .padding(end = UpigoSpacing.sm)
+                            .defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.Badge,
@@ -163,50 +191,80 @@ private fun DashboardSummaryContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(UpigoSpacing.lg)) {
-        // Promedio General KPI Card
-        Card(
+        // Promedio General Hero KPI Card
+        ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onNavigateToAcademic),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
-            )
+            shape = MaterialTheme.shapes.large,
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 4.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(UpigoSpacing.lg),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            InstitutionalHeroBackground(
+                modifier = Modifier.fillMaxWidth(),
+                showCampusArt = true,
+                artAlpha = 0.24f
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)) {
-                    Text(
-                        text = "Promedio General Actual",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = if (summary.academicStats.completedCount > 0) {
-                            String.format(Locale.US, "%.2f", summary.academicStats.overallGpa)
-                        } else {
-                            "--"
-                        },
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                    Text(
-                        text = "${summary.academicStats.approvedCount} aprobadas • " +
-                            "${summary.academicStats.inProgressCount} en curso",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(UpigoSpacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    ) {
+                        Text(
+                            text = "RESUMEN ACADÉMICO",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PolytechnicGoldLight,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Promedio General",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Surface(
+                                color = UpiicsaEmeraldLight.copy(alpha = 0.22f),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, UpiicsaEmeraldLight.copy(alpha = 0.45f))
+                            ) {
+                                Text(
+                                    text = "${summary.academicStats.approvedCount} aprobadas",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Surface(
+                                color = Color.White.copy(alpha = 0.14f),
+                                shape = CircleShape,
+                                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f))
+                            ) {
+                                Text(
+                                    text = "${summary.academicStats.inProgressCount} en curso",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(UpigoSpacing.md))
+
+                    AnimatedGpaRingGauge(
+                        gpa = summary.academicStats.overallGpa,
+                        hasCompletedSubjects = summary.academicStats.completedCount > 0
                     )
                 }
-                Icon(
-                    imageVector = Icons.Outlined.School,
-                    contentDescription = "Ver historial académico",
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(40.dp)
-                )
             }
         }
 
@@ -358,11 +416,18 @@ private fun DashboardClassCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(6.dp)
-                    .height(44.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(Color(item.colorHex))
-            )
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(Color(item.colorHex).copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(Color(item.colorHex))
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.subjectName,
@@ -403,8 +468,22 @@ private fun DashboardExamCard(
                 .fillMaxWidth()
                 .padding(UpigoSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Event,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = exam.subjectName,
@@ -462,8 +541,22 @@ private fun DashboardTaskCard(
                 .fillMaxWidth()
                 .padding(UpigoSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
         ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(priorityBg),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.Assignment,
+                    contentDescription = null,
+                    tint = priorityText,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)

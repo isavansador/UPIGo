@@ -11,8 +11,10 @@ import androidx.camera.core.CameraSelector
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,30 +71,36 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upigo.app.core.hardware.CameraCaptureHelper
 import com.upigo.app.core.hardware.PermissionState
 import com.upigo.app.core.hardware.PermissionUtils
 import com.upigo.app.domain.model.StudentCredential
 import com.upigo.app.ui.components.CameraCaptureDialog
+import com.upigo.app.ui.components.ElectronicChipGraphic
+import com.upigo.app.ui.components.GuillochePatternOverlay
+import com.upigo.app.ui.components.InstitutionalCrest
+import com.upigo.app.ui.components.InstitutionalHeroBackground
 import com.upigo.app.ui.components.PermissionRationaleDialog
 import com.upigo.app.ui.components.StateScaffold
 import com.upigo.app.ui.components.SyncStatusBadge
-import com.upigo.app.ui.theme.GuindaBrand
-import com.upigo.app.ui.theme.GuindaBrandAccent
+import com.upigo.app.ui.theme.PolytechnicGold
 import com.upigo.app.ui.theme.UpigoSpacing
+import com.upigo.app.ui.theme.UpiicsaEmerald
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -387,35 +395,40 @@ private fun FlipCredentialCard(
 @Composable
 private fun CredentialFrontCard(credential: StudentCredential) {
     val avatarBitmap by rememberLocalImageBitmap(credential.avatarLocalPath)
+    val isIpnInstitution = credential.institution.contains("IPN", ignoreCase = true) ||
+        credential.institution.contains("UPIICSA", ignoreCase = true)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(GuindaBrand, GuindaBrandAccent)
-                        )
-                    )
-                    .padding(UpigoSpacing.lg)
+            InstitutionalHeroBackground(
+                modifier = Modifier.fillMaxWidth(),
+                showCampusArt = false
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = UpigoSpacing.lg, vertical = UpigoSpacing.md),
+                    horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    InstitutionalCrest(
+                        modifier = Modifier.size(46.dp),
+                        institution = credential.institution.ifBlank { "IPN - UPIICSA" },
+                        isIpn = isIpnInstitution
+                    )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = credential.institution.ifBlank { "IPN - UPIICSA" },
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
@@ -428,75 +441,132 @@ private fun CredentialFrontCard(credential: StudentCredential) {
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(UpigoSpacing.lg),
-                horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.lg),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            // Tricolor institutional accent bar (Gold + UPIICSA Emerald)
+            Row(modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp)) {
                 Box(
                     modifier = Modifier
-                        .size(84.dp)
-                        .clip(MaterialTheme.shapes.medium)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (avatarBitmap != null) {
-                        Image(
-                            bitmap = avatarBitmap!!,
-                            contentDescription = "Foto del estudiante",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(40.dp)
+                        .weight(0.65f)
+                        .height(4.dp)
+                        .background(PolytechnicGold)
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(0.35f)
+                        .height(4.dp)
+                        .background(UpiicsaEmerald)
+                )
+            }
+
+            Box(modifier = Modifier.fillMaxWidth()) {
+                GuillochePatternOverlay(
+                    modifier = Modifier.matchParentSize(),
+                    lineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f)
+                )
+
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = UpigoSpacing.lg, vertical = UpigoSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.lg),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(88.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = PolytechnicGold.copy(alpha = 0.7f),
+                                        shape = MaterialTheme.shapes.medium
+                                    )
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (avatarBitmap != null) {
+                                    Image(
+                                        bitmap = avatarBitmap!!,
+                                        contentDescription = "Foto del estudiante",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Person,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                }
+                            }
+                            ElectronicChipGraphic()
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)
+                        ) {
+                            Text(
+                                text = credential.fullName.ifBlank { "Estudiante UPIGo" },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "BOLETA / MATRÍCULA",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                text = credential.boleta.ifBlank { "Sin boleta" },
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "PROGRAMA ACADÉMICO",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                text = credential.career.ifBlank { "Carrera por definir" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = credential.email,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = UpigoSpacing.lg,
+                                end = UpigoSpacing.lg,
+                                bottom = UpigoSpacing.md
+                            ),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Toca la tarjeta para ver QR y código de barras",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)
-                ) {
-                    Text(
-                        text = credential.fullName.ifBlank { "Estudiante UPIGo" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Boleta: ${credential.boleta.ifBlank { "Sin boleta" }}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = credential.career.ifBlank { "Carrera por definir" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = credential.email,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
-
-            Text(
-                text = "Toca la tarjeta para ver QR y código de barras",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(
-                    start = UpigoSpacing.lg,
-                    end = UpigoSpacing.lg,
-                    bottom = UpigoSpacing.md
-                )
-            )
         }
     }
 }
@@ -509,108 +579,137 @@ private fun CredentialBackCard(
 ) {
     val frontThumb by rememberLocalImageBitmap(credential.credentialFrontLocalPath)
     val backThumb by rememberLocalImageBitmap(credential.credentialBackLocalPath)
+    val isIpnInstitution = credential.institution.contains("IPN", ignoreCase = true) ||
+        credential.institution.contains("UPIICSA", ignoreCase = true)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(UpigoSpacing.lg),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Subtle security watermark crest behind verification codes
+            InstitutionalCrest(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(164.dp)
+                    .alpha(0.06f),
+                institution = credential.institution.ifBlank { "IPN - UPIICSA" },
+                isIpn = isIpnInstitution
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(UpigoSpacing.lg),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
             ) {
-                Text(
-                    text = "Códigos de verificación",
-                    style = MaterialTheme.typography.titleSmall
-                )
-                SyncStatusBadge(status = credential.syncStatus)
-            }
-
-            Surface(
-                color = Color.White,
-                shape = MaterialTheme.shapes.medium,
-                tonalElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(UpigoSpacing.md),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
-                ) {
-                    if (qrBitmap != null) {
-                        Image(
-                            bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = "Código QR de boleta ${credential.boleta}",
-                            modifier = Modifier.size(144.dp)
-                        )
-                    } else {
-                        Text(
-                            text = "Agrega tu boleta para generar el QR",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.Black
-                        )
-                    }
-
-                    if (barcodeBitmap != null) {
-                        Image(
-                            bitmap = barcodeBitmap.asImageBitmap(),
-                            contentDescription = "Código de barras Code 128",
-                            contentScale = ContentScale.FillWidth,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                        )
-                    }
-
-                    Text(
-                        text = credential.boleta.ifBlank { "---" },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.Black
-                    )
-                }
-            }
-
-            if (frontThumb != null || backThumb != null) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    frontThumb?.let { img ->
-                        Image(
-                            bitmap = img,
-                            contentDescription = "Credencial frente digitalizada",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                                .clip(MaterialTheme.shapes.small)
-                        )
-                    }
-                    backThumb?.let { img ->
-                        Image(
-                            bitmap = img,
-                            contentDescription = "Credencial reverso digitalizada",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(64.dp)
-                                .clip(MaterialTheme.shapes.small)
+                    Text(
+                        text = "Códigos de verificación",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    SyncStatusBadge(status = credential.syncStatus)
+                }
+
+                Surface(
+                    color = Color.White,
+                    shape = MaterialTheme.shapes.medium,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    tonalElevation = 1.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(UpigoSpacing.md),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    ) {
+                        if (qrBitmap != null) {
+                            Image(
+                                bitmap = qrBitmap.asImageBitmap(),
+                                contentDescription = "Código QR de boleta ${credential.boleta}",
+                                modifier = Modifier.size(144.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "Agrega tu boleta para generar el QR",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.Black
+                            )
+                        }
+
+                        if (barcodeBitmap != null) {
+                            Image(
+                                bitmap = barcodeBitmap.asImageBitmap(),
+                                contentDescription = "Código de barras Code 128",
+                                contentScale = ContentScale.FillWidth,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(56.dp)
+                            )
+                        }
+
+                        Text(
+                            text = credential.boleta.ifBlank { "---" },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.Black,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
+
+                if (frontThumb != null || backThumb != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    ) {
+                        frontThumb?.let { img ->
+                            Image(
+                                bitmap = img,
+                                contentDescription = "Credencial frente digitalizada",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(64.dp)
+                                    .clip(MaterialTheme.shapes.small)
+                            )
+                        }
+                        backThumb?.let { img ->
+                            Image(
+                                bitmap = img,
+                                contentDescription = "Credencial reverso digitalizada",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(64.dp)
+                                    .clip(MaterialTheme.shapes.small)
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = if (isIpnInstitution) {
+                        "«La Técnica al Servicio de la Patria»"
+                    } else {
+                        credential.institution.ifBlank { "Credencial Estudiantil Digital" }
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontStyle = FontStyle.Italic,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

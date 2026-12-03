@@ -6,6 +6,12 @@ import androidx.compose.ui.graphics.Color
 // Institutional IPN Guinda Brand Constants (used for Credential card header in both modes)
 val GuindaBrand = Color(0xFF6C1D45)
 val GuindaBrandAccent = Color(0xFF8A2B5B)
+val GuindaDeep = Color(0xFF3B0A22)
+val GuindaVivid = Color(0xFF9E3368)
+val PolytechnicGold = Color(0xFFD4A238)
+val PolytechnicGoldLight = Color(0xFFF6CE71)
+val UpiicsaEmerald = Color(0xFF1E7A5C)
+val UpiicsaEmeraldLight = Color(0xFF38B28B)
 
 // Light Scheme Tokens
 val GuindaPrimary = Color(0xFF6C1D45)
