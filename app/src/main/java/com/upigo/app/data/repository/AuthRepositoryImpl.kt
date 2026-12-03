@@ -105,26 +105,28 @@ class AuthRepositoryImpl @Inject constructor(
             }
 
             // Safe Local Mode authentication
-            val stored = userPreferencesDataStore.getStoredAuthState()
-            if (stored.localUserEmail.isBlank() || stored.localPasswordHash.isBlank()) {
-                return@withContext Result.failure(
+            val account = userPreferencesDataStore.getLocalAccount(normalizedEmail)
+            if (account == null) {
+                val error = if (!userPreferencesDataStore.hasAnyLocalAccount()) {
                     IllegalStateException(
                         "No hay una cuenta local registrada. Regístrate para usar el modo local."
                     )
-                )
+                } else {
+                    IllegalArgumentException("Correo o contraseña incorrectos")
+                }
+                return@withContext Result.failure(error)
             }
 
             val inputHash = sha256(password)
-            if (!stored.localUserEmail.equals(normalizedEmail, ignoreCase = true) ||
-                stored.localPasswordHash != inputHash
-            ) {
+            if (account.passwordHash != inputHash) {
                 return@withContext Result.failure(
                     IllegalArgumentException("Correo o contraseña incorrectos")
                 )
             }
 
-            val userId = stored.localUserId.ifBlank { "local-${UUID.randomUUID()}" }
-            if (studentProfileDao.getByUserId(userId) == null) {
+            val userId = account.userId
+            val existingProfile = studentProfileDao.getByUserId(userId)
+            if (existingProfile == null) {
                 studentProfileDao.upsert(
                     StudentProfileEntity(
                         id = userId,
@@ -139,12 +141,15 @@ class AuthRepositoryImpl @Inject constructor(
                         isDeleted = false
                     )
                 )
+            } else if (existingProfile.institution.isNotBlank()) {
+                userPreferencesDataStore.updateInstitutionName(existingProfile.institution)
             }
 
             userPreferencesDataStore.saveAuthSession(
                 userId = userId,
                 email = normalizedEmail,
-                isLocalMode = true
+                isLocalMode = true,
+                localPasswordHash = account.passwordHash
             )
 
             Result.success(
@@ -173,6 +178,33 @@ class AuthRepositoryImpl @Inject constructor(
             val trimmedCareer = career.trim()
             val trimmedInstitution = institution.trim()
                 .ifEmpty { UserPreferencesDataStore.DEFAULT_INSTITUTION }
+
+            if (trimmedName.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("El nombre completo es obligatorio")
+                )
+            }
+            if (trimmedBoleta.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("La boleta o matrícula es obligatoria")
+                )
+            }
+            if (normalizedEmail.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("El correo electrónico es obligatorio")
+                )
+            }
+            if (password.isBlank() || password.length < 6) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("La contraseña debe tener al menos 6 caracteres")
+                )
+            }
+            if (trimmedCareer.isEmpty()) {
+                return@withContext Result.failure(
+                    IllegalArgumentException("La carrera es obligatoria")
+                )
+            }
+
             val now = System.currentTimeMillis()
 
             if (cloudConfigProvider.isCloudConfigured) {
@@ -226,6 +258,12 @@ class AuthRepositoryImpl @Inject constructor(
             }
 
             // Local Mode registration
+            if (userPreferencesDataStore.getLocalAccount(normalizedEmail) != null) {
+                return@withContext Result.failure(
+                    IllegalStateException("Ya existe una cuenta local registrada con este correo")
+                )
+            }
+
             val localUserId = "local-${UUID.randomUUID()}"
             val passwordHash = sha256(password)
             val profile = StudentProfileEntity(
@@ -242,11 +280,10 @@ class AuthRepositoryImpl @Inject constructor(
             )
             studentProfileDao.upsert(profile)
             userPreferencesDataStore.updateInstitutionName(trimmedInstitution)
-            userPreferencesDataStore.saveAuthSession(
-                userId = localUserId,
+            userPreferencesDataStore.saveLocalAccountSession(
                 email = normalizedEmail,
-                isLocalMode = true,
-                localPasswordHash = passwordHash
+                userId = localUserId,
+                passwordHash = passwordHash
             )
 
             Result.success(

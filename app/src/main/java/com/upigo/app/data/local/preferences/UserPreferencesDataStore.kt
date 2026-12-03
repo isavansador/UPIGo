@@ -27,6 +27,12 @@ data class StoredAuthState(
     val localPasswordHash: String = ""
 )
 
+data class LocalAccountCredentials(
+    val email: String,
+    val userId: String,
+    val passwordHash: String
+)
+
 @Singleton
 class UserPreferencesDataStore @Inject constructor(
     private val dataStore: DataStore<Preferences>
@@ -42,6 +48,7 @@ class UserPreferencesDataStore @Inject constructor(
         val LOCAL_USER_EMAIL = stringPreferencesKey("local_user_email")
         val IS_LOCAL_MODE = booleanPreferencesKey("is_local_mode")
         val LOCAL_PASSWORD_HASH = stringPreferencesKey("local_password_hash")
+        val LOCAL_ACCOUNTS = stringPreferencesKey("local_accounts")
     }
 
     private val safeData: Flow<Preferences> = dataStore.data.catch { exception ->
@@ -107,11 +114,108 @@ class UserPreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun getLocalAccount(email: String): LocalAccountCredentials? {
+        val normalized = normalizeAccountKey(email)
+        if (normalized.isEmpty()) return null
+        val prefs = safeData.first()
+        val accounts = parseLocalAccounts(prefs[Keys.LOCAL_ACCOUNTS].orEmpty())
+        accounts[normalized]?.let { return it }
+
+        // Legacy single-account fallback for upgrades from earlier builds
+        val legacyEmail = normalizeAccountKey(prefs[Keys.LOCAL_USER_EMAIL].orEmpty())
+        val legacyUserId = prefs[Keys.LOCAL_USER_ID].orEmpty()
+        val legacyHash = prefs[Keys.LOCAL_PASSWORD_HASH].orEmpty()
+        return if (legacyEmail == normalized && legacyUserId.isNotBlank() && legacyHash.isNotBlank()) {
+            LocalAccountCredentials(
+                email = legacyEmail,
+                userId = legacyUserId,
+                passwordHash = legacyHash
+            )
+        } else {
+            null
+        }
+    }
+
+    suspend fun hasAnyLocalAccount(): Boolean {
+        val prefs = safeData.first()
+        val accounts = parseLocalAccounts(prefs[Keys.LOCAL_ACCOUNTS].orEmpty())
+        if (accounts.isNotEmpty()) return true
+        val legacyEmail = prefs[Keys.LOCAL_USER_EMAIL].orEmpty()
+        val legacyHash = prefs[Keys.LOCAL_PASSWORD_HASH].orEmpty()
+        return legacyEmail.isNotBlank() && legacyHash.isNotBlank()
+    }
+
+    suspend fun saveLocalAccountSession(
+        email: String,
+        userId: String,
+        passwordHash: String
+    ) {
+        val normalized = normalizeAccountKey(email)
+        if (normalized.isEmpty() || userId.isBlank() || passwordHash.isBlank()) return
+        dataStore.edit { prefs ->
+            val accounts = parseLocalAccounts(prefs[Keys.LOCAL_ACCOUNTS].orEmpty()).toMutableMap()
+            // Preserve legacy single account in map if upgrading
+            val legacyEmail = normalizeAccountKey(prefs[Keys.LOCAL_USER_EMAIL].orEmpty())
+            val legacyUserId = prefs[Keys.LOCAL_USER_ID].orEmpty()
+            val legacyHash = prefs[Keys.LOCAL_PASSWORD_HASH].orEmpty()
+            if (legacyEmail.isNotEmpty() && legacyUserId.isNotBlank() && legacyHash.isNotBlank() &&
+                !accounts.containsKey(legacyEmail)
+            ) {
+                accounts[legacyEmail] = LocalAccountCredentials(
+                    email = legacyEmail,
+                    userId = legacyUserId,
+                    passwordHash = legacyHash
+                )
+            }
+            accounts[normalized] = LocalAccountCredentials(
+                email = normalized,
+                userId = userId,
+                passwordHash = passwordHash
+            )
+            prefs[Keys.LOCAL_ACCOUNTS] = serializeLocalAccounts(accounts.values)
+            prefs[Keys.IS_LOGGED_IN] = true
+            prefs[Keys.LOCAL_USER_ID] = userId
+            prefs[Keys.LOCAL_USER_EMAIL] = normalized
+            prefs[Keys.IS_LOCAL_MODE] = true
+            prefs[Keys.LOCAL_PASSWORD_HASH] = passwordHash
+        }
+    }
+
     suspend fun clearLoginSession() {
         dataStore.edit { prefs ->
             prefs[Keys.IS_LOGGED_IN] = false
         }
     }
+
+    private fun normalizeAccountKey(email: String): String =
+        email.replace("\t", "").replace("\n", "").replace("\r", "").trim().lowercase()
+
+    private fun parseLocalAccounts(raw: String): Map<String, LocalAccountCredentials> {
+        if (raw.isBlank()) return emptyMap()
+        val result = LinkedHashMap<String, LocalAccountCredentials>()
+        raw.lineSequence().forEach { line ->
+            if (line.isBlank()) return@forEach
+            val parts = line.split('\t')
+            if (parts.size >= 3) {
+                val email = normalizeAccountKey(parts[0])
+                val userId = parts[1].trim()
+                val hash = parts[2].trim()
+                if (email.isNotEmpty() && userId.isNotEmpty() && hash.isNotEmpty()) {
+                    result[email] = LocalAccountCredentials(
+                        email = email,
+                        userId = userId,
+                        passwordHash = hash
+                    )
+                }
+            }
+        }
+        return result
+    }
+
+    private fun serializeLocalAccounts(accounts: Collection<LocalAccountCredentials>): String =
+        accounts.joinToString(separator = "\n") { account ->
+            "${normalizeAccountKey(account.email)}\t${account.userId}\t${account.passwordHash}"
+        }
 
     companion object {
         const val DEFAULT_INSTITUTION = "IPN - UPIICSA"
