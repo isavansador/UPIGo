@@ -1,11 +1,11 @@
 package com.upigo.app.di
 
+import com.upigo.app.core.notifications.ReminderHookImpl
 import com.upigo.app.data.local.preferences.UserPreferencesDataStore
 import com.upigo.app.data.repository.AcademicRepositoryImpl
 import com.upigo.app.data.repository.AgendaRepositoryImpl
 import com.upigo.app.data.repository.AuthRepositoryImpl
 import com.upigo.app.data.repository.CredentialRepositoryImpl
-import com.upigo.app.data.repository.NoOpReminderHook
 import com.upigo.app.data.repository.ScheduleRepositoryImpl
 import com.upigo.app.data.repository.SettingsRepositoryImpl
 import com.upigo.app.data.sync.SyncPreferences
@@ -52,7 +52,7 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindReminderHook(impl: NoOpReminderHook): ReminderHook
+    abstract fun bindReminderHook(impl: ReminderHookImpl): ReminderHook
 
     @Binds
     @Singleton
