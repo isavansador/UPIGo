@@ -45,6 +45,8 @@ data class CredentialFormState(
     val isOpen: Boolean = false,
     val fullName: String = "",
     val boleta: String = "",
+    val curp: String = "",
+    val modality: String = DEFAULT_MODALITY,
     val email: String = "",
     val career: String = "",
     val institution: String = DEFAULT_INSTITUTION,
@@ -58,6 +60,12 @@ data class CredentialFormState(
 ) {
     companion object {
         const val DEFAULT_INSTITUTION = "IPN - UPIICSA"
+        const val DEFAULT_MODALITY = "MODALIDAD ESCOLARIZADA"
+        val MODALITY_OPTIONS = listOf(
+            "MODALIDAD ESCOLARIZADA",
+            "MODALIDAD MIXTA",
+            "MODALIDAD NO ESCOLARIZADA"
+        )
     }
 }
 
@@ -91,6 +99,9 @@ class CredentialViewModel @Inject constructor(
             isOpen = savedStateHandle.get<Boolean>(KEY_IS_EDITING) ?: false,
             fullName = savedStateHandle.get<String>(KEY_FULL_NAME).orEmpty(),
             boleta = savedStateHandle.get<String>(KEY_BOLETA).orEmpty(),
+            curp = savedStateHandle.get<String>(KEY_CURP).orEmpty(),
+            modality = savedStateHandle.get<String>(KEY_MODALITY)
+                ?: CredentialFormState.DEFAULT_MODALITY,
             email = savedStateHandle.get<String>(KEY_EMAIL).orEmpty(),
             career = savedStateHandle.get<String>(KEY_CAREER).orEmpty(),
             institution = savedStateHandle.get<String>(KEY_INSTITUTION)
@@ -173,10 +184,18 @@ class CredentialViewModel @Inject constructor(
         savedStateHandle[KEY_IS_FLIPPED] = !(savedStateHandle.get<Boolean>(KEY_IS_FLIPPED) ?: false)
     }
 
+    fun setFlipped(flipped: Boolean) {
+        savedStateHandle[KEY_IS_FLIPPED] = flipped
+    }
+
     fun openEditor() {
         val currentCredential = (uiState.value as? UiState.Content)?.data?.credential
         val fullName = currentCredential?.fullName ?: savedStateHandle.get<String>(KEY_FULL_NAME).orEmpty()
         val boleta = currentCredential?.boleta ?: savedStateHandle.get<String>(KEY_BOLETA).orEmpty()
+        val curp = currentCredential?.curp ?: savedStateHandle.get<String>(KEY_CURP).orEmpty()
+        val modality = currentCredential?.modality?.takeIf { it.isNotBlank() }
+            ?: savedStateHandle.get<String>(KEY_MODALITY)
+            ?: CredentialFormState.DEFAULT_MODALITY
         val email = currentCredential?.email ?: savedStateHandle.get<String>(KEY_EMAIL).orEmpty()
         val career = currentCredential?.career ?: savedStateHandle.get<String>(KEY_CAREER).orEmpty()
         val institution = currentCredential?.institution
@@ -189,6 +208,8 @@ class CredentialViewModel @Inject constructor(
         savedStateHandle[KEY_IS_EDITING] = true
         savedStateHandle[KEY_FULL_NAME] = fullName
         savedStateHandle[KEY_BOLETA] = boleta
+        savedStateHandle[KEY_CURP] = curp
+        savedStateHandle[KEY_MODALITY] = modality
         savedStateHandle[KEY_EMAIL] = email
         savedStateHandle[KEY_CAREER] = career
         savedStateHandle[KEY_INSTITUTION] = institution
@@ -198,6 +219,8 @@ class CredentialViewModel @Inject constructor(
             isOpen = true,
             fullName = fullName,
             boleta = boleta,
+            curp = curp,
+            modality = modality,
             email = email,
             career = career,
             institution = institution,
@@ -218,6 +241,17 @@ class CredentialViewModel @Inject constructor(
     fun onBoletaChanged(value: String) {
         savedStateHandle[KEY_BOLETA] = value
         _formState.update { it.copy(boleta = value, boletaError = null) }
+    }
+
+    fun onCurpChanged(value: String) {
+        val normalized = value.uppercase().take(18)
+        savedStateHandle[KEY_CURP] = normalized
+        _formState.update { it.copy(curp = normalized) }
+    }
+
+    fun onModalityChanged(value: String) {
+        savedStateHandle[KEY_MODALITY] = value
+        _formState.update { it.copy(modality = value) }
     }
 
     fun onEmailChanged(value: String) {
@@ -305,6 +339,8 @@ class CredentialViewModel @Inject constructor(
             )).copy(
                 fullName = form.fullName.trim(),
                 boleta = form.boleta.trim(),
+                curp = form.curp.trim().uppercase(),
+                modality = form.modality.trim().ifEmpty { CredentialFormState.DEFAULT_MODALITY },
                 email = form.email.trim().lowercase(),
                 career = form.career.trim(),
                 institution = resolvedInstitution
@@ -402,6 +438,8 @@ class CredentialViewModel @Inject constructor(
         const val KEY_IS_EDITING = "cred_is_editing"
         const val KEY_FULL_NAME = "cred_full_name"
         const val KEY_BOLETA = "cred_boleta"
+        const val KEY_CURP = "cred_curp"
+        const val KEY_MODALITY = "cred_modality"
         const val KEY_EMAIL = "cred_email"
         const val KEY_CAREER = "cred_career"
         const val KEY_INSTITUTION = "cred_institution"

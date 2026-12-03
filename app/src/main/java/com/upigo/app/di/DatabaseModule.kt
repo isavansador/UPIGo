@@ -31,7 +31,9 @@ object DatabaseModule {
         context,
         UpigoDatabase::class.java,
         UpigoDatabase.DATABASE_NAME
-    ).build()
+    )
+        .addMigrations(UpigoDatabase.MIGRATION_1_2)
+        .build()
 
     @Provides
     fun provideStudentProfileDao(db: UpigoDatabase): StudentProfileDao = db.studentProfileDao()

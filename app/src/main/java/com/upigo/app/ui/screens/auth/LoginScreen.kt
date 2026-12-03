@@ -1,9 +1,11 @@
 package com.upigo.app.ui.screens.auth
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,9 +31,11 @@ import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,15 +51,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upigo.app.R
+import com.upigo.app.domain.model.DemoStudentSpec
+import com.upigo.app.domain.model.UpigoDemoStudents
 import com.upigo.app.ui.components.InstitutionalCrest
 import com.upigo.app.ui.components.InstitutionalHeroBackground
 import com.upigo.app.ui.theme.PolytechnicGold
@@ -278,6 +288,42 @@ fun LoginScreen(
                     }
                 }
 
+                // Demo Students Quick Access for Academic Showcase
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    ),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(UpigoSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                    ) {
+                        Text(
+                            text = "Usuarios de Prueba — Demostración UPIICSA",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Entra con un toque usando alumnos precargados (credencial oficial, horario, exámenes, tareas y kardex):",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        UpigoDemoStudents.all.forEach { student ->
+                            DemoStudentAccessRow(
+                                student = student,
+                                enabled = !state.isSubmitting,
+                                onSelect = { viewModel.loginAsDemoStudent(student.id, onLoginSuccess) }
+                            )
+                        }
+                    }
+                }
+
                 TextButton(
                     onClick = onReplayIntro,
                     modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
@@ -290,6 +336,73 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.width(UpigoSpacing.xs))
                     Text("Ver video introductorio")
                 }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun demoAvatarResId(drawableName: String): Int = when (drawableName) {
+    "demo_student_1" -> R.drawable.demo_student_1
+    "demo_student_2" -> R.drawable.demo_student_2
+    else -> R.drawable.demo_student_3
+}
+
+@Composable
+private fun DemoStudentAccessRow(
+    student: DemoStudentSpec,
+    enabled: Boolean,
+    onSelect: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest,
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(UpigoSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+        ) {
+            Image(
+                painter = painterResource(id = demoAvatarResId(student.avatarDrawableName)),
+                contentDescription = student.shortName,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.small)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = student.shortName,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${student.boleta} • ${student.career}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${student.semesterSummary} • Prom. ${student.gpaPreview}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            FilledTonalButton(
+                onClick = onSelect,
+                enabled = enabled,
+                contentPadding = PaddingValues(horizontal = UpigoSpacing.md, vertical = 0.dp),
+                modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+            ) {
+                Text("Entrar")
             }
         }
     }

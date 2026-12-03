@@ -357,6 +357,8 @@ private fun StudentProfileEntity.toRemoteDto() = RemoteStudentProfileDto(
     email = email,
     career = career,
     institution = institution,
+    curp = curp,
+    modality = modality,
     avatarRemoteUrl = avatarRemoteUrl,
     credentialFrontRemoteUrl = credentialFrontRemoteUrl,
     credentialBackRemoteUrl = credentialBackRemoteUrl,
@@ -372,6 +374,8 @@ private fun RemoteStudentProfileDto.toEntity(local: StudentProfileEntity?) = Stu
     email = email,
     career = career,
     institution = institution,
+    curp = curp,
+    modality = modality,
     avatarLocalPath = if (local?.avatarRemoteUrl == avatarRemoteUrl) local?.avatarLocalPath else null,
     avatarRemoteUrl = avatarRemoteUrl,
     credentialFrontLocalPath = if (local?.credentialFrontRemoteUrl == credentialFrontRemoteUrl) {

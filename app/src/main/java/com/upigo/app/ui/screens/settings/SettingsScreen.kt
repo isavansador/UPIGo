@@ -1,8 +1,11 @@
 package com.upigo.app.ui.screens.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -26,6 +29,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +38,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,14 +50,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upigo.app.domain.model.ThemeMode
+import com.upigo.app.domain.model.UpigoDemoStudents
 import com.upigo.app.ui.components.ConnectivityBanner
 import com.upigo.app.ui.components.InstitutionalCrest
 import com.upigo.app.ui.components.StateScaffold
+import com.upigo.app.ui.screens.auth.demoAvatarResId
 import com.upigo.app.ui.theme.UpigoSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -328,6 +339,126 @@ fun SettingsScreen(
                                 Spacer(modifier = Modifier.width(UpigoSpacing.sm))
                                 Text("Reproducir video introductorio")
                             }
+                        }
+                    }
+
+                    // Quick Demo User Switcher for Classroom Showcase
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(UpigoSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                        ) {
+                            Text(
+                                text = "Usuarios de Prueba (Demostración)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Alterna al instante entre perfiles estudiantiles de UPIICSA con datos completos precargados.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            UpigoDemoStudents.all.forEach { student ->
+                                val isCurrent = content.authSession.userId == student.id
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                    shape = MaterialTheme.shapes.medium,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isCurrent) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                                        }
+                                    )
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(UpigoSpacing.sm),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+                                    ) {
+                                        Image(
+                                            painter = painterResource(
+                                                id = demoAvatarResId(student.avatarDrawableName)
+                                            ),
+                                            contentDescription = student.shortName,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .size(44.dp)
+                                                .clip(MaterialTheme.shapes.small)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = student.shortName,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${student.boleta} • ${student.career}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        FilledTonalButton(
+                                            onClick = { viewModel.switchDemoStudent(student.id) },
+                                            enabled = !isCurrent,
+                                            contentPadding = PaddingValues(horizontal = UpigoSpacing.md, vertical = 0.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+                                        ) {
+                                            Text(if (isCurrent) "Activo" else "Activar")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Academic Delivery Card (School Presentation Metadata)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(UpigoSpacing.md),
+                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)
+                        ) {
+                            Text(
+                                text = "Ficha de Entrega Académica",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Institución: Instituto Politécnico Nacional — UPIICSA",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Text(
+                                text = "Arquitectura: MVVM + Clean Domain + Offline-First SSOT (Room v2 + DataStore + WorkManager)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "Stack: Kotlin • Jetpack Compose Material 3 • Hilt • CameraX • ZXing QR/Code128",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
 

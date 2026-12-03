@@ -19,6 +19,8 @@ data class StudentProfileEntity(
     val email: String,
     val career: String,
     val institution: String = "IPN - UPIICSA",
+    val curp: String = "",
+    val modality: String = "MODALIDAD ESCOLARIZADA",
     val avatarLocalPath: String? = null,
     val avatarRemoteUrl: String? = null,
     val credentialFrontLocalPath: String? = null,

@@ -1,5 +1,7 @@
 package com.upigo.app.data.repository
 
+import androidx.annotation.VisibleForTesting
+import com.upigo.app.data.demo.DemoUserSeeder
 import com.upigo.app.data.local.dao.StudentProfileDao
 import com.upigo.app.data.local.entity.StudentProfileEntity
 import com.upigo.app.data.local.entity.SyncStatus
@@ -26,8 +28,25 @@ class AuthRepositoryImpl @Inject constructor(
     private val cloudConfigProvider: CloudConfigProvider,
     private val studentProfileDao: StudentProfileDao,
     private val userPreferencesDataStore: UserPreferencesDataStore,
-    private val syncCoordinator: SyncCoordinator
+    private val syncCoordinator: SyncCoordinator,
+    private val demoUserSeeder: DemoUserSeeder? = null
 ) : AuthRepository {
+
+    @VisibleForTesting
+    internal constructor(
+        remoteAuthDataSource: RemoteAuthDataSource,
+        cloudConfigProvider: CloudConfigProvider,
+        studentProfileDao: StudentProfileDao,
+        userPreferencesDataStore: UserPreferencesDataStore,
+        syncCoordinator: SyncCoordinator
+    ) : this(
+        remoteAuthDataSource = remoteAuthDataSource,
+        cloudConfigProvider = cloudConfigProvider,
+        studentProfileDao = studentProfileDao,
+        userPreferencesDataStore = userPreferencesDataStore,
+        syncCoordinator = syncCoordinator,
+        demoUserSeeder = null
+    )
 
     override val isCloudConfigured: Boolean
         get() = cloudConfigProvider.isCloudConfigured
@@ -300,6 +319,12 @@ class AuthRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    override suspend fun loginAsDemoUser(demoUserId: String): Result<AuthSession> {
+        val seeder = demoUserSeeder
+            ?: return Result.failure(IllegalStateException("DemoUserSeeder no disponible"))
+        return seeder.seedAndActivateDemoUser(demoUserId)
     }
 
     override suspend fun signOut() {

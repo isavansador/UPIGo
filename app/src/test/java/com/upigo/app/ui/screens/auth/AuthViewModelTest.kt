@@ -98,4 +98,17 @@ class AuthViewModelTest {
             assertTrue(registered)
             assertEquals(1, repo.registerCount)
         }
+
+    @Test
+    fun `loginAsDemoStudent activates demo session via repository`() = runTest {
+        val repo = FakeAuthRepository()
+        val vm = createViewModel(authRepository = repo)
+
+        var entered = false
+        vm.loginAsDemoStudent("demo_informatica") { entered = true }
+
+        assertTrue(entered)
+        assertEquals(1, repo.demoLoginCount)
+        assertEquals("demo_informatica", repo.lastDemoUserId)
+    }
 }

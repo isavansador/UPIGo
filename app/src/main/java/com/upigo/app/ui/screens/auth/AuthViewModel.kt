@@ -300,6 +300,27 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun loginAsDemoStudent(demoId: String, onSuccess: () -> Unit = {}) {
+        val current = _uiState.value
+        if (current.isSubmitting) return
+
+        _uiState.update { it.copy(isSubmitting = true, loginSubmitError = null) }
+        viewModelScope.launch {
+            val result = authRepository.loginAsDemoUser(demoId)
+            result.onSuccess {
+                _uiState.update { it.copy(isSubmitting = false, loginSubmitError = null) }
+                onSuccess()
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        loginSubmitError = err.message ?: "No se pudo iniciar la sesión de prueba"
+                    )
+                }
+            }
+        }
+    }
+
     companion object {
         const val KEY_LOGIN_EMAIL = "auth_login_email"
         const val KEY_LOGIN_PASSWORD = "auth_login_password"

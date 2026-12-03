@@ -3,6 +3,8 @@ package com.upigo.app.data.local
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.upigo.app.data.local.converter.RoomConverters
 import com.upigo.app.data.local.dao.AcademicRecordDao
 import com.upigo.app.data.local.dao.ClassScheduleDao
@@ -23,7 +25,7 @@ import com.upigo.app.data.local.entity.TaskEntity
         TaskEntity::class,
         AcademicRecordEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(RoomConverters::class)
@@ -36,5 +38,16 @@ abstract class UpigoDatabase : RoomDatabase() {
 
     companion object {
         const val DATABASE_NAME = "upigo_database"
+
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE student_profiles ADD COLUMN curp TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE student_profiles ADD COLUMN modality TEXT NOT NULL DEFAULT 'MODALIDAD ESCOLARIZADA'"
+                )
+            }
+        }
     }
 }

@@ -260,4 +260,35 @@ class CredentialViewModelTest {
                 cancelAndIgnoreRemainingEvents()
             }
         }
+
+    @Test
+    fun `saveEditedCredential persists uppercase CURP, modality, and setFlipped page toggle`() = runTest {
+        val initial = StudentCredential(
+            id = "c1",
+            userId = "u1",
+            fullName = "RAMÍREZ TORRES ALEJANDRO",
+            boleta = "2024601482",
+            email = "alejandro@demo.ipn.mx",
+            career = "INGENIERÍA EN INFORMÁTICA"
+        )
+        val repo = FakeCredentialRepository(initial)
+        val vm = createViewModel(credRepo = repo)
+
+        vm.uiState.test {
+            awaitItem()
+            vm.setFlipped(true)
+            val flipped = awaitItem() as UiState.Content
+            assertTrue(flipped.data.isFlipped)
+
+            vm.openEditor()
+            vm.onCurpChanged("rata040518hdfrml07")
+            vm.onModalityChanged("MODALIDAD MIXTA")
+            vm.saveEditedCredential()
+
+            val updated = awaitItem() as UiState.Content
+            assertEquals("RATA040518HDFRML07", updated.data.credential.curp)
+            assertEquals("MODALIDAD MIXTA", updated.data.credential.modality)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
 }

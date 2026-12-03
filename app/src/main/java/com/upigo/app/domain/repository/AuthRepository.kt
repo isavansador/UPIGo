@@ -15,5 +15,7 @@ interface AuthRepository {
         career: String,
         institution: String = "IPN - UPIICSA"
     ): Result<AuthSession>
+    suspend fun loginAsDemoUser(demoUserId: String): Result<AuthSession> =
+        Result.failure(UnsupportedOperationException("Demo no disponible"))
     suspend fun signOut()
 }

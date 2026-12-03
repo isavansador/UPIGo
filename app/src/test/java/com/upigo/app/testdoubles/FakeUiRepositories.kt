@@ -38,11 +38,27 @@ class FakeAuthRepository(
     )
     var loginCount: Int = 0
     var registerCount: Int = 0
+    var demoLoginCount: Int = 0
+    var lastDemoUserId: String? = null
     var signOutCount: Int = 0
     var nextLoginFailure: Throwable? = null
     var nextRegisterFailure: Throwable? = null
 
     override fun observeSession(): Flow<AuthSession> = sessionFlow
+
+    override suspend fun loginAsDemoUser(demoUserId: String): Result<AuthSession> {
+        demoLoginCount++
+        lastDemoUserId = demoUserId
+        val session = AuthSession(
+            isLoggedIn = true,
+            userId = demoUserId,
+            email = "$demoUserId@demo.ipn.mx",
+            isLocalMode = true,
+            isCloudConfigured = isCloudConfigured
+        )
+        sessionFlow.value = session
+        return Result.success(session)
+    }
 
     override suspend fun login(email: String, password: String): Result<AuthSession> {
         loginCount++

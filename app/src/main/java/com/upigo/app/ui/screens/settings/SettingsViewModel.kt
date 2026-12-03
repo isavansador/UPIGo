@@ -176,6 +176,16 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun switchDemoStudent(demoId: String) {
+        viewModelScope.launch {
+            authRepository.loginAsDemoUser(demoId).onSuccess {
+                _feedbackMessages.tryEmit("Perfil de prueba activado correctamente")
+            }.onFailure { err ->
+                _feedbackMessages.tryEmit(err.message ?: "No se pudo cambiar al perfil de prueba")
+            }
+        }
+    }
+
     fun signOut() {
         viewModelScope.launch {
             authRepository.signOut()
