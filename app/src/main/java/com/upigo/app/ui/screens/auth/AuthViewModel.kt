@@ -276,7 +276,7 @@ class AuthViewModel @Inject constructor(
                 boleta = current.boleta.trim(),
                 email = current.registerEmail.trim(),
                 password = current.registerPassword,
-                career = current.career.trim(),
+                career = normalizeRegistrationCareer(current.career, current.isIpnInstitution),
                 institution = resolvedInstitution
             )
             result.onSuccess {
@@ -318,6 +318,20 @@ class AuthViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    private fun normalizeRegistrationCareer(rawCareer: String, isIpn: Boolean): String {
+        val trimmed = rawCareer.trim()
+        if (!isIpn) return trimmed
+        return when (trimmed.uppercase()) {
+            "INGENIERIA EN INFORMATICA", "ING. EN INFORMATICA", "INGENIERÍA EN INFORMATICA" ->
+                "INGENIERÍA EN INFORMÁTICA"
+            "LICENCIATURA EN CIENCIAS DE LA INFORMATICA" ->
+                "LICENCIATURA EN CIENCIAS DE LA INFORMÁTICA"
+            "INGENIERIA INDUSTRIAL" ->
+                "INGENIERÍA INDUSTRIAL"
+            else -> trimmed
         }
     }
 

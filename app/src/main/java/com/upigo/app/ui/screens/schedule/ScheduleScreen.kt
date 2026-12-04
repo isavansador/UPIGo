@@ -1,5 +1,8 @@
 package com.upigo.app.ui.screens.schedule
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,15 +34,18 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -50,6 +56,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -66,6 +73,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +82,7 @@ import com.upigo.app.domain.model.ClassSchedule
 import com.upigo.app.ui.components.EmptyStateView
 import com.upigo.app.ui.components.StateScaffold
 import com.upigo.app.ui.components.SyncStatusBadge
+import com.upigo.app.ui.components.UiState
 import com.upigo.app.ui.theme.UpigoSpacing
 
 private val DAY_LABELS = listOf(
@@ -101,8 +110,21 @@ fun ScheduleScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val formState by viewModel.formState.collectAsStateWithLifecycle()
+    val isImporting by viewModel.isImporting.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var deleteCandidate by remember { mutableStateOf<ClassSchedule?>(null) }
+
+    val comprobanteLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importComprobanteFromUri(uri)
+        }
+    }
+
+    val launchComprobantePicker = {
+        comprobanteLauncher.launch(arrayOf("application/pdf", "image/*"))
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.feedbackMessages.collect { msg ->
@@ -115,6 +137,19 @@ fun ScheduleScreen(
             TopAppBar(
                 title = { Text("Horario de Clases") },
                 actions = {
+                    IconButton(
+                        onClick = launchComprobantePicker,
+                        enabled = !isImporting,
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = UpigoSpacing.minTouchTarget,
+                            minHeight = UpigoSpacing.minTouchTarget
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.UploadFile,
+                            contentDescription = "Importar comprobante SAES"
+                        )
+                    }
                     IconButton(
                         onClick = viewModel::openCreateForm,
                         modifier = Modifier.defaultMinSize(
@@ -134,17 +169,34 @@ fun ScheduleScreen(
         },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) }
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            StateScaffold(
-                state = uiState,
-                emptyIcon = Icons.Outlined.CalendarViewWeek,
-                onEmptyCtaOverride = viewModel::openCreateForm,
-                onErrorRetryOverride = viewModel::retry
-            ) { content ->
+            if (isImporting) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            if (uiState !is UiState.Loading) {
+                ImportComprobanteBanner(
+                    isImporting = isImporting,
+                    onImportClick = launchComprobantePicker,
+                    modifier = Modifier.padding(
+                        start = UpigoSpacing.lg,
+                        end = UpigoSpacing.lg,
+                        top = UpigoSpacing.sm
+                    )
+                )
+            }
+
+            Box(modifier = Modifier.weight(1f)) {
+                StateScaffold(
+                    state = uiState,
+                    emptyIcon = Icons.Outlined.CalendarViewWeek,
+                    onEmptyCtaOverride = viewModel::openCreateForm,
+                    onErrorRetryOverride = viewModel::retry
+                ) { content ->
                 Column(modifier = Modifier.fillMaxSize()) {
                     SingleChoiceSegmentedButtonRow(
                         modifier = Modifier
@@ -221,6 +273,7 @@ fun ScheduleScreen(
                     }
                 }
             }
+        }
         }
     }
 
@@ -329,7 +382,12 @@ private fun ScheduleCard(
                 val location = buildString {
                     append("Salón ${schedule.classroom}")
                     if (schedule.building.isNotBlank()) {
-                        append(" • Edificio ${schedule.building}")
+                        val buildingText = if (schedule.building.startsWith("Edificio", ignoreCase = true)) {
+                            schedule.building
+                        } else {
+                            "Edificio ${schedule.building}"
+                        }
+                        append(" • $buildingText")
                     }
                 }
                 Text(
@@ -625,4 +683,52 @@ internal fun TimePickerDialogWrapper(
             }
         }
     )
+}
+
+@Composable
+private fun ImportComprobanteBanner(
+    isImporting: Boolean,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        shape = MaterialTheme.shapes.medium,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = UpigoSpacing.md, vertical = UpigoSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.UploadFile,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Comprobante de horario (SAES)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = "Carga tu PDF o captura (LE → Pesados, CI → Ingeniería)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            FilledTonalButton(
+                onClick = onImportClick,
+                enabled = !isImporting,
+                contentPadding = PaddingValues(horizontal = UpigoSpacing.md, vertical = 0.dp),
+                modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+            ) {
+                Text(if (isImporting) "Cargando..." else "Importar")
+            }
+        }
+    }
 }

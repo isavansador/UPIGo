@@ -1,8 +1,11 @@
 package com.upigo.app.ui.screens.schedule
 
+import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.upigo.app.data.schedule.ScheduleComprobanteImporter
 import com.upigo.app.domain.model.ClassSchedule
 import com.upigo.app.domain.repository.ScheduleRepository
 import com.upigo.app.domain.usecase.validation.ValidateRequiredFieldUseCase
@@ -69,10 +72,27 @@ class ScheduleViewModel @Inject constructor(
     private val scheduleRepository: ScheduleRepository,
     private val validateRequiredField: ValidateRequiredFieldUseCase,
     private val validateScheduleTime: ValidateScheduleTimeUseCase,
-    private val savedStateHandle: SavedStateHandle
+    private val savedStateHandle: SavedStateHandle,
+    private val comprobanteImporter: ScheduleComprobanteImporter? = null
 ) : ViewModel() {
 
+    @VisibleForTesting
+    internal constructor(
+        scheduleRepository: ScheduleRepository,
+        validateRequiredField: ValidateRequiredFieldUseCase,
+        validateScheduleTime: ValidateScheduleTimeUseCase,
+        savedStateHandle: SavedStateHandle
+    ) : this(
+        scheduleRepository = scheduleRepository,
+        validateRequiredField = validateRequiredField,
+        validateScheduleTime = validateScheduleTime,
+        savedStateHandle = savedStateHandle,
+        comprobanteImporter = null
+    )
+
     private val retryTrigger = MutableStateFlow(0)
+    private val _isImporting = MutableStateFlow(false)
+    val isImporting: StateFlow<Boolean> = _isImporting.asStateFlow()
 
     private val defaultDay: Int = LocalDate.now().dayOfWeek.value.let { if (it in 1..6) it else 1 }
     private val selectedDayFlow = savedStateHandle.getStateFlow(KEY_SELECTED_DAY, defaultDay)
@@ -303,6 +323,37 @@ class ScheduleViewModel @Inject constructor(
                 _feedbackMessages.tryEmit("Clase eliminada")
             }.onFailure { err ->
                 _feedbackMessages.tryEmit(err.message ?: "No se pudo eliminar la clase")
+            }
+        }
+    }
+
+    fun importComprobanteFromUri(uri: Uri) {
+        val importer = comprobanteImporter
+        if (importer == null) {
+            _feedbackMessages.tryEmit("Importador no disponible en este entorno")
+            return
+        }
+        if (_isImporting.value) return
+        _isImporting.value = true
+        viewModelScope.launch {
+            try {
+                importer.importFromUri(uri).onSuccess { summary ->
+                    setWeeklyView(true)
+                    val msg = buildString {
+                        append("Horario importado: ${summary.importedSessionsCount} sesiones ")
+                        append("(${summary.distinctSubjectsCount} materias)")
+                        if (summary.skippedDuplicatesCount > 0) {
+                            append(" • ${summary.skippedDuplicatesCount} ya registradas")
+                        }
+                    }
+                    _feedbackMessages.tryEmit(msg)
+                }.onFailure { err ->
+                    _feedbackMessages.tryEmit(
+                        err.message ?: "No se pudo procesar el comprobante seleccionado"
+                    )
+                }
+            } finally {
+                _isImporting.value = false
             }
         }
     }

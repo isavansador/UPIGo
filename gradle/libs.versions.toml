@@ -19,6 +19,8 @@ camera = "1.4.2"
 firebaseBom = "34.6.0"
 googleServices = "4.4.4"
 zxingCore = "3.5.3"
+pdfboxAndroid = "2.0.27.0"
+mlkitTextRecognition = "16.0.1"
 coroutines = "1.10.2"
 
 junit = "4.13.2"
@@ -75,8 +77,10 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 firebase-storage = { group = "com.google.firebase", name = "firebase-storage" }
 
-# ZXing & Coroutines
+# ZXing, PDF/OCR & Coroutines
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
+pdfbox-android = { group = "com.tom-roush", name = "pdfbox-android", version.ref = "pdfboxAndroid" }
+mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutines" }
 

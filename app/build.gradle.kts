@@ -58,6 +58,7 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/LICENSE.md"
             excludes += "/META-INF/LICENSE-notice.md"
+            excludes += "/META-INF/DEPENDENCIES"
         }
     }
 }
@@ -124,8 +125,10 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
 
-    // ZXing & Coroutines
+    // ZXing, PDF/OCR & Coroutines
     implementation(libs.zxing.core)
+    implementation(libs.pdfbox.android)
+    implementation(libs.mlkit.text.recognition)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.coroutines.play.services)
 

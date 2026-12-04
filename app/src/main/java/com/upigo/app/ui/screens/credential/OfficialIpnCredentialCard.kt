@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,8 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.LastPage
 import androidx.compose.material.icons.outlined.FirstPage
-import androidx.compose.material.icons.outlined.LastPage
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -127,7 +125,6 @@ fun OfficialIpnCredentialCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.63f)
                 .graphicsLayer {
                     rotationY = rotation
                     cameraDistance = 14f * density
@@ -208,7 +205,7 @@ fun OfficialIpnCredentialCard(
                         minHeight = UpigoSpacing.minTouchTarget
                     )
                 ) {
-                    Icon(Icons.Outlined.LastPage, contentDescription = "Ir al reverso 2/2")
+                    Icon(Icons.AutoMirrored.Outlined.LastPage, contentDescription = "Ir al reverso 2/2")
                 }
             }
         }
@@ -275,7 +272,7 @@ private fun OfficialCredentialFrontFace(
     val isUpiicsa = credential.institution.contains("UPIICSA", ignoreCase = true)
 
     Card(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         border = BorderStroke(1.dp, Color(0xFFD0D4DC)),
@@ -283,7 +280,8 @@ private fun OfficialCredentialFrontFace(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 520.dp)
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
@@ -295,7 +293,7 @@ private fun OfficialCredentialFrontFace(
                 )
         ) {
             // Subtle background gears in header + IPN watermark grid in body
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
                 drawGearSilhouette(
@@ -320,11 +318,11 @@ private fun OfficialCredentialFrontFace(
                 label = if (isIpnInstitution) "IPN" else "EDU",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.60f)
+                    .padding(top = 200.dp)
                     .align(Alignment.BottomCenter)
             )
 
-            Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 // 1. Top Header (Classic Crest + Anniversary Badge + Title + Motto)
                 Column(
                     modifier = Modifier
@@ -476,14 +474,13 @@ private fun OfficialCredentialFrontFace(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // 3. Student Metadata Block (Boleta, Alumno, Programa Académico)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 18.dp, vertical = 2.dp),
+                        .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
@@ -504,7 +501,7 @@ private fun OfficialCredentialFrontFace(
                         text = credential.fullName.ifBlank { "ESTUDIANTE UPIGO" }.uppercase(),
                         color = OfficialCardTextDark,
                         fontSize = 14.5.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -519,10 +516,10 @@ private fun OfficialCredentialFrontFace(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = credential.career.ifBlank { "CARRERA POR DEFINIR" }.uppercase(),
+                        text = formatOfficialCareer(credential.career, isIpnInstitution),
                         color = OfficialCardTextDark,
                         fontSize = 14.5.sp,
-                        lineHeight = 17.sp,
+                        lineHeight = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -552,7 +549,7 @@ private fun OfficialCredentialBackFace(
     val grayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
     Card(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         border = BorderStroke(1.dp, Color(0xFFD0D4DC)),
@@ -560,7 +557,8 @@ private fun OfficialCredentialBackFace(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 520.dp)
                 .background(Color(0xFFF6F7FA))
         ) {
             // Top B&W campus strip
@@ -578,7 +576,7 @@ private fun OfficialCredentialBackFace(
             )
 
             // Halftone dots + soft gray sweeping wave matching reverse card
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
 
@@ -617,8 +615,9 @@ private fun OfficialCredentialBackFace(
 
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 520.dp)
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -993,13 +992,30 @@ private fun UpiicsaVectorLogo(modifier: Modifier = Modifier) {
             )
         }
         Text(
-            text = "upiicsa",
+            text = "UPIICSA",
             color = OfficialUpiicsaGreen,
-            fontSize = 18.sp,
+            fontSize = 15.5.sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = 0.4.sp,
-            lineHeight = 18.sp
+            letterSpacing = 0.8.sp,
+            lineHeight = 17.sp
         )
+    }
+}
+
+internal fun formatOfficialCareer(rawCareer: String, isIpn: Boolean): String {
+    val trimmed = rawCareer.trim()
+    if (trimmed.isBlank()) {
+        return if (isIpn) "INGENIERÍA EN INFORMÁTICA" else "PROGRAMA ACADÉMICO"
+    }
+    val upper = trimmed.uppercase()
+    return when (upper) {
+        "INGENIERIA EN INFORMATICA", "ING. EN INFORMATICA", "INGENIERÍA EN INFORMATICA" ->
+            "INGENIERÍA EN INFORMÁTICA"
+        "LICENCIATURA EN CIENCIAS DE LA INFORMATICA" ->
+            "LICENCIATURA EN CIENCIAS DE LA INFORMÁTICA"
+        "INGENIERIA INDUSTRIAL" ->
+            "INGENIERÍA INDUSTRIAL"
+        else -> upper
     }
 }
 

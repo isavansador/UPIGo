@@ -197,13 +197,14 @@ class CredentialViewModel @Inject constructor(
             ?: savedStateHandle.get<String>(KEY_MODALITY)
             ?: CredentialFormState.DEFAULT_MODALITY
         val email = currentCredential?.email ?: savedStateHandle.get<String>(KEY_EMAIL).orEmpty()
-        val career = currentCredential?.career ?: savedStateHandle.get<String>(KEY_CAREER).orEmpty()
         val institution = currentCredential?.institution
             ?.takeIf { it.isNotBlank() }
             ?: savedStateHandle.get<String>(KEY_INSTITUTION)
             ?: CredentialFormState.DEFAULT_INSTITUTION
         val isIpn = institution.contains("IPN", ignoreCase = true) ||
             institution.contains("UPIICSA", ignoreCase = true)
+        val career = (currentCredential?.career ?: savedStateHandle.get<String>(KEY_CAREER).orEmpty())
+            .ifBlank { if (isIpn) "INGENIERÍA EN INFORMÁTICA" else "" }
 
         savedStateHandle[KEY_IS_EDITING] = true
         savedStateHandle[KEY_FULL_NAME] = fullName
@@ -342,7 +343,7 @@ class CredentialViewModel @Inject constructor(
                 curp = form.curp.trim().uppercase(),
                 modality = form.modality.trim().ifEmpty { CredentialFormState.DEFAULT_MODALITY },
                 email = form.email.trim().lowercase(),
-                career = form.career.trim(),
+                career = formatOfficialCareer(form.career, form.isIpnInstitution),
                 institution = resolvedInstitution
             )
 
