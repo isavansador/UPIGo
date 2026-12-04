@@ -95,10 +95,6 @@ fun RegisterScreen(
                 .padding(horizontal = UpigoSpacing.xl, vertical = UpigoSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
         ) {
-            if (!state.isCloudConfigured) {
-                LocalModeNoticeCard()
-            }
-
             InstitutionalHeroBackground(
                 modifier = Modifier
                     .fillMaxWidth()

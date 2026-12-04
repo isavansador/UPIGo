@@ -167,7 +167,7 @@ class AgendaViewModel @Inject constructor(
                 if (exams.isEmpty() && tasks.isEmpty()) {
                     UiState.Empty(
                         title = "Agenda académica vacía",
-                        message = "Programa tus próximos exámenes y tareas con recordatorios locales.",
+                        message = "Programa tus próximos exámenes y tareas con recordatorios.",
                         ctaLabel = "Nueva tarea",
                         onCta = ::openCreateTaskForm
                     )

@@ -425,7 +425,7 @@ class CredentialViewModel @Inject constructor(
                     imageCompressor.deleteOwnedMediaFile(oldPath)
                 }
             }
-            _feedbackMessages.tryEmit("${target.label} guardada localmente")
+            _feedbackMessages.tryEmit("${target.label} guardada")
         }.onFailure { err ->
             withContext(Dispatchers.IO) {
                 imageCompressor.deleteOwnedMediaFile(localPath)

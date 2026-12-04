@@ -24,6 +24,7 @@ sealed class UpigoRoute(val route: String) {
     data object Agenda : UpigoRoute("main/agenda")
     data object Academic : UpigoRoute("main/academic")
     data object Settings : UpigoRoute("main/settings")
+    data object SchoolCalendar : UpigoRoute("main/school_calendar")
 }
 
 data class BottomNavItem(

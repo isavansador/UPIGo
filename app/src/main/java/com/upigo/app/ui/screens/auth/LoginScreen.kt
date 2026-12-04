@@ -26,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.PhonelinkSetup
 import androidx.compose.material.icons.outlined.PlayCircleOutline
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -157,10 +156,6 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
             ) {
-                if (!state.isCloudConfigured) {
-                    LocalModeNoticeCard()
-                }
-
                 ElevatedCard(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.large,
@@ -404,33 +399,6 @@ private fun DemoStudentAccessRow(
             ) {
                 Text("Entrar")
             }
-        }
-    }
-}
-
-@Composable
-internal fun LocalModeNoticeCard(modifier: Modifier = Modifier) {
-    val semantic = MaterialTheme.semanticColors
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        color = semantic.warningAmberContainer,
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Row(
-            modifier = Modifier.padding(UpigoSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.PhonelinkSetup,
-                contentDescription = null,
-                tint = semantic.onWarningAmberContainer
-            )
-            Text(
-                text = "Modo Local activo — No se detectó google-services.json. Tus datos se guardarán localmente de forma segura.",
-                style = MaterialTheme.typography.bodySmall,
-                color = semantic.onWarningAmberContainer
-            )
         }
     }
 }

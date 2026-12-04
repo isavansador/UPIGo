@@ -161,7 +161,7 @@ class SettingsViewModel @Inject constructor(
                     is SyncOutcome.Success ->
                         "Sincronizado (${outcome.pushedCount} enviados, ${outcome.pulledCount} recibidos)."
                     is SyncOutcome.LocalOnly ->
-                        "Modo Local activo (${outcome.pendingCount} cambios locales)."
+                        "Información actualizada."
                     SyncOutcome.Offline ->
                         "Sin conexión. Se sincronizará automáticamente al recuperar red."
                     SyncOutcome.AuthRequired ->

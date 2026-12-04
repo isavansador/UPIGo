@@ -77,7 +77,6 @@ import com.upigo.app.domain.model.AcademicRecord
 import com.upigo.app.domain.model.AcademicStats
 import com.upigo.app.domain.model.SemesterStats
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.components.SyncStatusBadge
 import com.upigo.app.ui.theme.UpigoSpacing
 import com.upigo.app.ui.theme.semanticColors
 import java.util.Locale
@@ -608,7 +607,6 @@ private fun AcademicRecordCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    SyncStatusBadge(status = record.syncStatus)
                 }
             }
 

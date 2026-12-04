@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.School
@@ -57,11 +58,9 @@ import com.upigo.app.domain.model.Exam
 import com.upigo.app.domain.model.StudyTask
 import com.upigo.app.domain.model.TaskPriority
 import com.upigo.app.ui.components.AnimatedGpaRingGauge
-import com.upigo.app.ui.components.ConnectivityBanner
 import com.upigo.app.ui.components.InstitutionalCrest
 import com.upigo.app.ui.components.InstitutionalHeroBackground
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.components.SyncStatusBadge
 import com.upigo.app.ui.theme.PolytechnicGoldLight
 import com.upigo.app.ui.theme.UpigoSpacing
 import com.upigo.app.ui.theme.UpiicsaEmeraldLight
@@ -77,7 +76,8 @@ fun DashboardScreen(
     onNavigateToCredential: () -> Unit,
     onNavigateToSchedule: () -> Unit,
     onNavigateToAgenda: () -> Unit,
-    onNavigateToAcademic: () -> Unit
+    onNavigateToAcademic: () -> Unit,
+    onNavigateToSchoolCalendar: () -> Unit = {}
 ) {
     val header by viewModel.headerState.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -152,12 +152,55 @@ fun DashboardScreen(
             contentPadding = PaddingValues(UpigoSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
         ) {
-            item(key = "connectivity_banner") {
-                ConnectivityBanner(
-                    syncSummary = header.syncSummary,
-                    isSyncing = header.isSyncing,
-                    onSyncNow = viewModel::triggerManualSync
-                )
+            item(key = "school_calendar_card") {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onNavigateToSchoolCalendar),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(UpigoSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.md)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Calendario Escolar IPN 2026–2027",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Modalidad Escolarizada • Consulta fechas oficiales",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = "Abrir calendario",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
             }
 
             item(key = "dashboard_state_body") {
@@ -444,7 +487,6 @@ private fun DashboardClassCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SyncStatusBadge(status = item.syncStatus)
         }
     }
 }
@@ -498,7 +540,6 @@ private fun DashboardExamCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SyncStatusBadge(status = exam.syncStatus)
         }
     }
 }
@@ -589,7 +630,6 @@ private fun DashboardTaskCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            SyncStatusBadge(status = task.syncStatus)
         }
     }
 }

@@ -63,15 +63,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.upigo.app.core.hardware.PermissionState
 import com.upigo.app.core.hardware.PermissionUtils
 import com.upigo.app.domain.model.ThemeMode
-import com.upigo.app.ui.components.ConnectivityBanner
 import com.upigo.app.ui.components.InstitutionalCrest
 import com.upigo.app.ui.components.PermissionRationaleDialog
 import com.upigo.app.ui.components.StateScaffold
 import com.upigo.app.ui.theme.UpigoSpacing
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -157,11 +152,6 @@ fun SettingsScreen(
         }
     }
 
-    val syncFormatter = remember {
-        DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale("es", "MX"))
-            .withZone(ZoneId.systemDefault())
-    }
-
     LaunchedEffect(viewModel) {
         viewModel.feedbackMessages.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -192,13 +182,7 @@ fun SettingsScreen(
                         .padding(UpigoSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(UpigoSpacing.lg)
                 ) {
-                    ConnectivityBanner(
-                        syncSummary = content.syncSummary,
-                        isSyncing = content.isSyncing,
-                        onSyncNow = viewModel::triggerManualSync
-                    )
-
-                    // Cloud & Account Status Card
+                    // Account Card
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -212,31 +196,12 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)
                         ) {
                             Text(
-                                text = "Cuenta y sincronización",
+                                text = "Cuenta",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = "Correo: ${content.authSession.email.ifBlank { "Sin sesión" }}",
                                 style = MaterialTheme.typography.bodyMedium
-                            )
-                            Text(
-                                text = if (content.syncSummary.isCloudConfigured) {
-                                    "Firebase Cloud configurado"
-                                } else {
-                                    "Modo Local activo (sin google-services.json)"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            val lastSyncText = if (content.syncSummary.lastSyncTimestamp > 0L) {
-                                syncFormatter.format(Instant.ofEpochMilli(content.syncSummary.lastSyncTimestamp))
-                            } else {
-                                "Aún sin sincronización en la nube"
-                            }
-                            Text(
-                                text = "Última sincronización: $lastSyncText",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -557,7 +522,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showSignOutDialog = false },
             title = { Text("Cerrar sesión") },
-            text = { Text("Tus datos locales permanecerán seguros en este dispositivo. ¿Deseas cerrar sesión?") },
+            text = { Text("¿Deseas cerrar sesión en tu cuenta?") },
             confirmButton = {
                 Button(
                     onClick = {

@@ -198,7 +198,7 @@ class DashboardViewModel @VisibleForTesting internal constructor(
                     is SyncOutcome.Success ->
                         "Sincronizado: ${outcome.pushedCount} enviados, ${outcome.pulledCount} recibidos."
                     is SyncOutcome.LocalOnly ->
-                        "Modo Local activo (${outcome.pendingCount} cambios guardados en el dispositivo)."
+                        "Información actualizada."
                     SyncOutcome.Offline ->
                         "Sin conexión. Tus cambios se enviarán al recuperar red."
                     SyncOutcome.AuthRequired ->

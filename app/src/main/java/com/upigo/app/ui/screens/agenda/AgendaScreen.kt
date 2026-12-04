@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
@@ -102,7 +103,6 @@ import com.upigo.app.domain.model.TaskPriority
 import com.upigo.app.ui.components.CameraCaptureDialog
 import com.upigo.app.ui.components.PermissionRationaleDialog
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.components.SyncStatusBadge
 import com.upigo.app.ui.components.UiState
 import com.upigo.app.ui.screens.credential.rememberLocalImageBitmap
 import com.upigo.app.ui.screens.schedule.TimePickerDialogWrapper
@@ -121,7 +121,8 @@ import java.util.Locale
 @Composable
 fun AgendaScreen(
     viewModel: AgendaViewModel,
-    cameraCaptureHelper: CameraCaptureHelper
+    cameraCaptureHelper: CameraCaptureHelper,
+    onOpenSchoolCalendar: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val examForm by viewModel.examFormState.collectAsStateWithLifecycle()
@@ -293,6 +294,18 @@ fun AgendaScreen(
             TopAppBar(
                 title = { Text("Exámenes y Tareas") },
                 actions = {
+                    IconButton(
+                        onClick = onOpenSchoolCalendar,
+                        modifier = Modifier.defaultMinSize(
+                            minWidth = UpigoSpacing.minTouchTarget,
+                            minHeight = UpigoSpacing.minTouchTarget
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CalendarMonth,
+                            contentDescription = "Calendario Escolar IPN"
+                        )
+                    }
                     TextButton(
                         onClick = viewModel::openCreateExamForm,
                         modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
@@ -342,7 +355,7 @@ fun AgendaScreen(
                             tint = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = "Activa notificaciones para recibir recordatorios locales.",
+                            text = "Activa las notificaciones para recibir tus recordatorios.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.weight(1f)
@@ -583,7 +596,7 @@ fun AgendaScreen(
             message = if (isNotifPermanentlyDenied) {
                 "Las notificaciones están desactivadas permanentemente. Actívalas en Ajustes de la aplicación para recibir recordatorios de exámenes y tareas."
             } else {
-                "UPIGo usa notificaciones locales para avisarte antes de cada examen o entrega."
+                "UPIGo usa notificaciones para avisarte antes de cada examen o entrega."
             },
             isPermanentlyDenied = isNotifPermanentlyDenied,
             onRequestPermission = {
@@ -877,7 +890,6 @@ private fun ExamItemCard(
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
-                SyncStatusBadge(status = exam.syncStatus)
             }
 
             val dateText = LocalDate.ofEpochDay(exam.examDateEpochDay).format(dateFormatter)
@@ -993,7 +1005,6 @@ private fun TaskItemCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                SyncStatusBadge(status = task.syncStatus)
             }
 
             Row(
@@ -1173,7 +1184,7 @@ private fun ExamFormBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Programar recordatorio local", style = MaterialTheme.typography.bodyMedium)
+                Text("Programar recordatorio", style = MaterialTheme.typography.bodyMedium)
                 Switch(
                     checked = formState.reminderEnabled,
                     onCheckedChange = onReminderToggle
@@ -1361,7 +1372,7 @@ private fun TaskFormBottomSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Programar recordatorio local", style = MaterialTheme.typography.bodyMedium)
+                Text("Programar recordatorio", style = MaterialTheme.typography.bodyMedium)
                 Switch(
                     checked = formState.reminderEnabled,
                     onCheckedChange = onReminderToggle

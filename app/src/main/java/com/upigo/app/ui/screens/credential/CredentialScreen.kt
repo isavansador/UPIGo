@@ -86,7 +86,6 @@ import com.upigo.app.core.hardware.PermissionUtils
 import com.upigo.app.ui.components.CameraCaptureDialog
 import com.upigo.app.ui.components.PermissionRationaleDialog
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.components.SyncStatusBadge
 import com.upigo.app.ui.theme.UpigoSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -342,7 +341,7 @@ fun CredentialScreen(
             message = if (isCameraPermanentlyDenied) {
                 "El permiso de cámara fue rechazado permanentemente. Habilítalo en Ajustes de la aplicación para tomar fotos de tu credencial."
             } else {
-                "UPIGo necesita acceso a la cámara para digitalizar tu fotografía y credencial estudiantil con compresión local."
+                "UPIGo necesita acceso a la cámara para tomar la fotografía de tu credencial estudiantil."
             },
             isPermanentlyDenied = isCameraPermanentlyDenied,
             onRequestPermission = {
@@ -495,14 +494,14 @@ private fun OfficialIpnCredentialTopHeader(
             }
         }
 
-        // Sub-header "Credencial Escolar" + Sync status pill
+        // Sub-header "Credencial Escolar"
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(IpnSubHeaderGuinda)
                 .padding(horizontal = UpigoSpacing.md, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+            horizontalArrangement = Arrangement.Center
         ) {
             Text(
                 text = "Credencial Escolar",
@@ -510,12 +509,8 @@ private fun OfficialIpnCredentialTopHeader(
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                overflow = TextOverflow.Ellipsis
             )
-            data?.credential?.let { cred ->
-                SyncStatusBadge(status = cred.syncStatus)
-            }
         }
     }
 }
@@ -571,7 +566,7 @@ private fun PhotoCaptureOptionCard(
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    text = if (localPath.isNullOrBlank()) "Sin capturar" else "Guardada localmente",
+                    text = if (localPath.isNullOrBlank()) "Sin capturar" else "Imagen cargada",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -41,6 +41,7 @@ import com.upigo.app.ui.screens.agenda.AgendaViewModel
 import com.upigo.app.ui.screens.auth.AuthViewModel
 import com.upigo.app.ui.screens.auth.LoginScreen
 import com.upigo.app.ui.screens.auth.RegisterScreen
+import com.upigo.app.ui.screens.calendar.SchoolCalendarScreen
 import com.upigo.app.ui.screens.credential.CredentialScreen
 import com.upigo.app.ui.screens.credential.CredentialViewModel
 import com.upigo.app.ui.screens.dashboard.DashboardScreen
@@ -189,7 +190,12 @@ fun UpigoNavHost(
                     onNavigateToCredential = { navController.navigateSingleTopTab(UpigoRoute.Credential.route) },
                     onNavigateToSchedule = { navController.navigateSingleTopTab(UpigoRoute.Schedule.route) },
                     onNavigateToAgenda = { navController.navigateSingleTopTab(UpigoRoute.Agenda.route) },
-                    onNavigateToAcademic = { navController.navigateSingleTopTab(UpigoRoute.Academic.route) }
+                    onNavigateToAcademic = { navController.navigateSingleTopTab(UpigoRoute.Academic.route) },
+                    onNavigateToSchoolCalendar = {
+                        navController.navigate(UpigoRoute.SchoolCalendar.route) {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 
@@ -210,7 +216,12 @@ fun UpigoNavHost(
                 val viewModel: AgendaViewModel = hiltViewModel()
                 AgendaScreen(
                     viewModel = viewModel,
-                    cameraCaptureHelper = cameraCaptureHelper
+                    cameraCaptureHelper = cameraCaptureHelper,
+                    onOpenSchoolCalendar = {
+                        navController.navigate(UpigoRoute.SchoolCalendar.route) {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 
@@ -224,6 +235,12 @@ fun UpigoNavHost(
                 SettingsScreen(
                     viewModel = viewModel,
                     onReplayIntro = onReplayIntro
+                )
+            }
+
+            composable(UpigoRoute.SchoolCalendar.route) {
+                SchoolCalendarScreen(
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
         }

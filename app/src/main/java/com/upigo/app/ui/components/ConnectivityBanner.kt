@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.PhonelinkSetup
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -33,29 +32,20 @@ fun ConnectivityBanner(
     onSyncNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (!syncSummary.isCloudConfigured) return
+
     val semantic = MaterialTheme.semanticColors
 
     val (containerColor, contentColor, icon, title, subtitle) = when {
-        !syncSummary.isCloudConfigured -> BannerVisuals(
-            containerColor = semantic.warningAmberContainer,
-            contentColor = semantic.onWarningAmberContainer,
-            icon = Icons.Outlined.PhonelinkSetup,
-            title = "Modo Local",
-            subtitle = if (syncSummary.pendingCount > 0) {
-                "${syncSummary.pendingCount} cambios locales (sin configuración cloud)"
-            } else {
-                "Operando en almacenamiento local seguro"
-            }
-        )
         !syncSummary.isOnline -> BannerVisuals(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             icon = Icons.Outlined.CloudOff,
-            title = "Modo Avión / Sin conexión",
+            title = "Sin conexión",
             subtitle = if (syncSummary.pendingCount > 0) {
                 "${syncSummary.pendingCount} pendientes por sincronizar"
             } else {
-                "Tus cambios se guardan localmente"
+                "Se sincronizará al recuperar conexión"
             }
         )
         syncSummary.pendingCount > 0 -> BannerVisuals(

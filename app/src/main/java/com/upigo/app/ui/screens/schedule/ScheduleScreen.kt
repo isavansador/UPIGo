@@ -81,7 +81,6 @@ import com.upigo.app.core.notifications.ReminderTimeCalculator
 import com.upigo.app.domain.model.ClassSchedule
 import com.upigo.app.ui.components.EmptyStateView
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.components.SyncStatusBadge
 import com.upigo.app.ui.components.UiState
 import com.upigo.app.ui.theme.UpigoSpacing
 
@@ -363,7 +362,6 @@ private fun ScheduleCard(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    SyncStatusBadge(status = schedule.syncStatus)
                 }
 
                 val dayPrefix = if (showDayBadge) {
