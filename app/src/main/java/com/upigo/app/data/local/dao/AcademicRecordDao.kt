@@ -12,8 +12,14 @@ interface AcademicRecordDao {
     @Query("SELECT * FROM academic_records WHERE isDeleted = 0 ORDER BY semester ASC, subjectName ASC")
     fun observeAllActive(): Flow<List<AcademicRecordEntity>>
 
+    @Query("SELECT * FROM academic_records WHERE isDeleted = 0 AND ownerUserId = :ownerUserId ORDER BY semester ASC, subjectName ASC")
+    fun observeAllActiveByUser(ownerUserId: String): Flow<List<AcademicRecordEntity>>
+
     @Query("SELECT * FROM academic_records WHERE isDeleted = 0 AND semester = :semester ORDER BY subjectName ASC")
     fun observeBySemester(semester: Int): Flow<List<AcademicRecordEntity>>
+
+    @Query("SELECT * FROM academic_records WHERE isDeleted = 0 AND ownerUserId = :ownerUserId AND semester = :semester ORDER BY subjectName ASC")
+    fun observeBySemesterAndUser(semester: Int, ownerUserId: String): Flow<List<AcademicRecordEntity>>
 
     @Query("SELECT * FROM academic_records WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): AcademicRecordEntity?

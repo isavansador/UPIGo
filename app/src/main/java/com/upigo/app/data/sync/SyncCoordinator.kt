@@ -149,7 +149,7 @@ class SyncCoordinator @Inject constructor(
         }
 
         // 2. Push pending schedules
-        for (schedule in pendingSchedules) {
+        for (schedule in pendingSchedules.filter { it.ownerUserId.isBlank() || it.ownerUserId == userId }) {
             try {
                 remoteSyncDataSource.pushSchedule(userId, schedule.toRemoteDto())
                 classScheduleDao.markSynced(schedule.id, schedule.updatedAt)
@@ -164,7 +164,7 @@ class SyncCoordinator @Inject constructor(
         }
 
         // 3. Push pending exams
-        for (exam in pendingExams) {
+        for (exam in pendingExams.filter { it.ownerUserId.isBlank() || it.ownerUserId == userId }) {
             try {
                 remoteSyncDataSource.pushExam(userId, exam.toRemoteDto())
                 examDao.markSynced(exam.id, exam.updatedAt)
@@ -179,7 +179,7 @@ class SyncCoordinator @Inject constructor(
         }
 
         // 4. Push pending tasks (with media-first note photo upload)
-        for (task in pendingTasks) {
+        for (task in pendingTasks.filter { it.ownerUserId.isBlank() || it.ownerUserId == userId }) {
             try {
                 var current = task
                 val notePhotoLocalPath = current.notePhotoLocalPath
@@ -212,7 +212,7 @@ class SyncCoordinator @Inject constructor(
         }
 
         // 5. Push pending academic records
-        for (record in pendingAcademic) {
+        for (record in pendingAcademic.filter { it.ownerUserId.isBlank() || it.ownerUserId == userId }) {
             try {
                 remoteSyncDataSource.pushAcademicRecord(userId, record.toRemoteDto())
                 academicRecordDao.markSynced(record.id, record.updatedAt)
@@ -258,7 +258,7 @@ class SyncCoordinator @Inject constructor(
                             pulledCount++
                         }
                     } else {
-                        classScheduleDao.upsert(remote.toEntity())
+                        classScheduleDao.upsert(remote.toEntity(ownerUserId = userId))
                         pulledCount++
                     }
                 }
@@ -278,7 +278,7 @@ class SyncCoordinator @Inject constructor(
                         val validScheduleId = remote.scheduleId?.takeIf {
                             classScheduleDao.getById(it) != null
                         }
-                        examDao.upsert(remote.toEntity(validScheduleId))
+                        examDao.upsert(remote.toEntity(validScheduleId = validScheduleId, ownerUserId = userId))
                         pulledCount++
                     }
                 }
@@ -298,7 +298,7 @@ class SyncCoordinator @Inject constructor(
                         val validScheduleId = remote.scheduleId?.takeIf {
                             classScheduleDao.getById(it) != null
                         }
-                        taskDao.upsert(remote.toEntity(local, validScheduleId))
+                        taskDao.upsert(remote.toEntity(local = local, validScheduleId = validScheduleId, ownerUserId = userId))
                         pulledCount++
                     }
                 }
@@ -315,7 +315,7 @@ class SyncCoordinator @Inject constructor(
                             pulledCount++
                         }
                     } else {
-                        academicRecordDao.upsert(remote.toEntity())
+                        academicRecordDao.upsert(remote.toEntity(ownerUserId = userId))
                         pulledCount++
                     }
                 }
@@ -409,7 +409,7 @@ private fun ClassScheduleEntity.toRemoteDto() = RemoteClassScheduleDto(
     isDeleted = isDeleted
 )
 
-private fun RemoteClassScheduleDto.toEntity() = ClassScheduleEntity(
+private fun RemoteClassScheduleDto.toEntity(ownerUserId: String = "") = ClassScheduleEntity(
     id = id,
     subjectName = subjectName,
     dayOfWeek = dayOfWeek,
@@ -421,7 +421,8 @@ private fun RemoteClassScheduleDto.toEntity() = ClassScheduleEntity(
     colorHex = colorHex,
     syncStatus = SyncStatus.SYNCED,
     updatedAt = updatedAt,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 private fun ExamEntity.toRemoteDto() = RemoteExamDto(
@@ -437,7 +438,10 @@ private fun ExamEntity.toRemoteDto() = RemoteExamDto(
     isDeleted = isDeleted
 )
 
-private fun RemoteExamDto.toEntity(validScheduleId: String?) = ExamEntity(
+private fun RemoteExamDto.toEntity(
+    validScheduleId: String?,
+    ownerUserId: String = ""
+) = ExamEntity(
     id = id,
     subjectName = subjectName,
     scheduleId = validScheduleId,
@@ -448,7 +452,8 @@ private fun RemoteExamDto.toEntity(validScheduleId: String?) = ExamEntity(
     reminderScheduledAt = reminderScheduledAt,
     syncStatus = SyncStatus.SYNCED,
     updatedAt = updatedAt,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 private fun TaskEntity.toRemoteDto() = RemoteTaskDto(
@@ -469,7 +474,8 @@ private fun TaskEntity.toRemoteDto() = RemoteTaskDto(
 
 private fun RemoteTaskDto.toEntity(
     local: TaskEntity?,
-    validScheduleId: String?
+    validScheduleId: String?,
+    ownerUserId: String = ""
 ) = TaskEntity(
     id = id,
     title = title,
@@ -489,7 +495,8 @@ private fun RemoteTaskDto.toEntity(
     reminderScheduledAt = reminderScheduledAt,
     syncStatus = SyncStatus.SYNCED,
     updatedAt = updatedAt,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 private fun AcademicRecordEntity.toRemoteDto() = RemoteAcademicRecordDto(
@@ -504,7 +511,7 @@ private fun AcademicRecordEntity.toRemoteDto() = RemoteAcademicRecordDto(
     isDeleted = isDeleted
 )
 
-private fun RemoteAcademicRecordDto.toEntity() = AcademicRecordEntity(
+private fun RemoteAcademicRecordDto.toEntity(ownerUserId: String = "") = AcademicRecordEntity(
     id = id,
     subjectName = subjectName,
     semester = semester,
@@ -514,5 +521,6 @@ private fun RemoteAcademicRecordDto.toEntity() = AcademicRecordEntity(
     isInProgress = isInProgress,
     syncStatus = SyncStatus.SYNCED,
     updatedAt = updatedAt,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )

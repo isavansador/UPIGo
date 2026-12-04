@@ -1,11 +1,12 @@
 package com.upigo.app.ui.screens.settings
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
+import android.Manifest
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,7 +30,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,32 +38,35 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.upigo.app.core.hardware.PermissionState
+import com.upigo.app.core.hardware.PermissionUtils
 import com.upigo.app.domain.model.ThemeMode
-import com.upigo.app.domain.model.UpigoDemoStudents
 import com.upigo.app.ui.components.ConnectivityBanner
 import com.upigo.app.ui.components.InstitutionalCrest
+import com.upigo.app.ui.components.PermissionRationaleDialog
 import com.upigo.app.ui.components.StateScaffold
-import com.upigo.app.ui.screens.auth.demoAvatarResId
 import com.upigo.app.ui.theme.UpigoSpacing
 import java.time.Instant
 import java.time.ZoneId
@@ -79,6 +82,80 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showSignOutDialog by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionRefreshTrigger by remember { mutableIntStateOf(0) }
+    var hasRequestedNotifications by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedCamera by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedMedia by rememberSaveable { mutableStateOf(false) }
+    var activeRationale by remember { mutableStateOf<SettingsPermissionKind?>(null) }
+    var activePermanentlyDenied by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionRefreshTrigger++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasRequestedNotifications = true
+        permissionRefreshTrigger++
+        if (!granted) {
+            val resolved = PermissionUtils.resolveNotificationPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true
+            )
+            if (resolved == PermissionState.RATIONALE_REQUIRED || resolved == PermissionState.PERMANENTLY_DENIED) {
+                activePermanentlyDenied = resolved == PermissionState.PERMANENTLY_DENIED
+                activeRationale = SettingsPermissionKind.NOTIFICATIONS
+            }
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasRequestedCamera = true
+        permissionRefreshTrigger++
+        if (!granted) {
+            val resolved = PermissionUtils.resolveCameraPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true
+            )
+            if (resolved == PermissionState.RATIONALE_REQUIRED || resolved == PermissionState.PERMANENTLY_DENIED) {
+                activePermanentlyDenied = resolved == PermissionState.PERMANENTLY_DENIED
+                activeRationale = SettingsPermissionKind.CAMERA
+            }
+        }
+    }
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        hasRequestedMedia = true
+        permissionRefreshTrigger++
+        if (!PermissionUtils.isMediaImagesPermissionGranted(context)) {
+            val resolved = PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true
+            )
+            if (resolved == PermissionState.RATIONALE_REQUIRED || resolved == PermissionState.PERMANENTLY_DENIED) {
+                activePermanentlyDenied = resolved == PermissionState.PERMANENTLY_DENIED
+                activeRationale = SettingsPermissionKind.MEDIA_IMAGES
+            }
+        }
+    }
 
     val syncFormatter = remember {
         DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale("es", "MX"))
@@ -342,7 +419,16 @@ fun SettingsScreen(
                         }
                     }
 
-                    // Quick Demo User Switcher for Classroom Showcase
+                    // Device Permissions Card
+                    val notificationsGranted = remember(permissionRefreshTrigger) {
+                        PermissionUtils.isNotificationPermissionGranted(context)
+                    }
+                    val cameraGranted = remember(permissionRefreshTrigger) {
+                        PermissionUtils.isCameraPermissionGranted(context)
+                    }
+                    val mediaGranted = remember(permissionRefreshTrigger) {
+                        PermissionUtils.isMediaImagesPermissionGranted(context)
+                    }
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
@@ -356,108 +442,88 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
                         ) {
                             Text(
-                                text = "Usuarios de Prueba (Demostración)",
+                                text = "Permisos del dispositivo",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "Alterna al instante entre perfiles estudiantiles de UPIICSA con datos completos precargados.",
+                                text = "Administra el acceso para recordatorios en la barra superior, cámara y galería.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            UpigoDemoStudents.all.forEach { student ->
-                                val isCurrent = content.authSession.userId == student.id
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                    shape = MaterialTheme.shapes.medium,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (isCurrent) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                                        }
-                                    )
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(UpigoSpacing.sm),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
-                                    ) {
-                                        Image(
-                                            painter = painterResource(
-                                                id = demoAvatarResId(student.avatarDrawableName)
-                                            ),
-                                            contentDescription = student.shortName,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier
-                                                .size(44.dp)
-                                                .clip(MaterialTheme.shapes.small)
+                            PermissionStatusRow(
+                                title = "Notificaciones en barra superior",
+                                subtitle = "Recordatorios de tareas y exámenes antes de la fecha límite",
+                                isGranted = notificationsGranted,
+                                onRequestClick = {
+                                    when (
+                                        PermissionUtils.resolveNotificationPermissionState(
+                                            context = context,
+                                            activity = activity,
+                                            hasRequestedBefore = hasRequestedNotifications
                                         )
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text(
-                                                text = student.shortName,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                            Text(
-                                                text = "${student.boleta} • ${student.career}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
+                                    ) {
+                                        PermissionState.GRANTED -> permissionRefreshTrigger++
+                                        PermissionState.PERMANENTLY_DENIED -> {
+                                            activePermanentlyDenied = true
+                                            activeRationale = SettingsPermissionKind.NOTIFICATIONS
                                         }
-                                        FilledTonalButton(
-                                            onClick = { viewModel.switchDemoStudent(student.id) },
-                                            enabled = !isCurrent,
-                                            contentPadding = PaddingValues(horizontal = UpigoSpacing.md, vertical = 0.dp),
-                                            modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
-                                        ) {
-                                            Text(if (isCurrent) "Activo" else "Activar")
+                                        PermissionState.RATIONALE_REQUIRED,
+                                        PermissionState.NOT_REQUESTED -> {
+                                            if (PermissionUtils.requiresNotificationPermission()) {
+                                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        }
-                    }
-
-                    // Academic Delivery Card (School Presentation Metadata)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(UpigoSpacing.md),
-                            verticalArrangement = Arrangement.spacedBy(UpigoSpacing.xs)
-                        ) {
-                            Text(
-                                text = "Ficha de Entrega Académica",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
                             )
-                            Text(
-                                text = "Institución: Instituto Politécnico Nacional — UPIICSA",
-                                style = MaterialTheme.typography.bodySmall
+                            PermissionStatusRow(
+                                title = "Imágenes y galería",
+                                subtitle = "Cargar fotografía en credencial y adjuntar apuntes",
+                                isGranted = mediaGranted,
+                                onRequestClick = {
+                                    when (
+                                        PermissionUtils.resolveMediaImagesPermissionState(
+                                            context = context,
+                                            activity = activity,
+                                            hasRequestedBefore = hasRequestedMedia
+                                        )
+                                    ) {
+                                        PermissionState.GRANTED -> permissionRefreshTrigger++
+                                        PermissionState.PERMANENTLY_DENIED -> {
+                                            activePermanentlyDenied = true
+                                            activeRationale = SettingsPermissionKind.MEDIA_IMAGES
+                                        }
+                                        PermissionState.RATIONALE_REQUIRED,
+                                        PermissionState.NOT_REQUESTED -> {
+                                            mediaPermissionLauncher.launch(PermissionUtils.mediaImagesPermission())
+                                        }
+                                    }
+                                }
                             )
-                            Text(
-                                text = "Arquitectura: MVVM + Clean Domain + Offline-First SSOT (Room v2 + DataStore + WorkManager)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "Stack: Kotlin • Jetpack Compose Material 3 • Hilt • CameraX • ZXing QR/Code128",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            PermissionStatusRow(
+                                title = "Cámara",
+                                subtitle = "Tomar fotografía para credencial o apuntes",
+                                isGranted = cameraGranted,
+                                onRequestClick = {
+                                    when (
+                                        PermissionUtils.resolveCameraPermissionState(
+                                            context = context,
+                                            activity = activity,
+                                            hasRequestedBefore = hasRequestedCamera
+                                        )
+                                    ) {
+                                        PermissionState.GRANTED -> permissionRefreshTrigger++
+                                        PermissionState.PERMANENTLY_DENIED -> {
+                                            activePermanentlyDenied = true
+                                            activeRationale = SettingsPermissionKind.CAMERA
+                                        }
+                                        PermissionState.RATIONALE_REQUIRED,
+                                        PermissionState.NOT_REQUESTED -> {
+                                            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                        }
+                                    }
+                                }
                             )
                         }
                     }
@@ -512,5 +578,82 @@ fun SettingsScreen(
                 }
             }
         )
+    }
+
+    activeRationale?.let { kind ->
+        val (title, message) = when (kind) {
+            SettingsPermissionKind.NOTIFICATIONS ->
+                "Permiso de notificaciones requerido" to
+                    "Activa las notificaciones para recibir alertas en la barra superior antes de tus exámenes y entregas."
+            SettingsPermissionKind.MEDIA_IMAGES ->
+                "Permiso de imágenes requerido" to
+                    "Activa el acceso a tus imágenes para cargar tu foto de credencial y adjuntar apuntes."
+            SettingsPermissionKind.CAMERA ->
+                "Permiso de cámara requerido" to
+                    "Activa el acceso a la cámara para tomar fotografías de tu credencial y apuntes."
+        }
+        PermissionRationaleDialog(
+            title = title,
+            message = message,
+            isPermanentlyDenied = activePermanentlyDenied,
+            onRequestPermission = {
+                activeRationale = null
+                when (kind) {
+                    SettingsPermissionKind.NOTIFICATIONS ->
+                        if (PermissionUtils.requiresNotificationPermission()) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    SettingsPermissionKind.MEDIA_IMAGES ->
+                        mediaPermissionLauncher.launch(PermissionUtils.mediaImagesPermission())
+                    SettingsPermissionKind.CAMERA ->
+                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+            },
+            onOpenSettings = {
+                activeRationale = null
+                PermissionUtils.openAppSettings(context)
+            },
+            onDismiss = { activeRationale = null }
+        )
+    }
+}
+
+private enum class SettingsPermissionKind {
+    NOTIFICATIONS,
+    MEDIA_IMAGES,
+    CAMERA
+}
+
+@Composable
+private fun PermissionStatusRow(
+    title: String,
+    subtitle: String,
+    isGranted: Boolean,
+    onRequestClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        OutlinedButton(
+            onClick = onRequestClick,
+            enabled = !isGranted,
+            modifier = Modifier.defaultMinSize(minHeight = UpigoSpacing.minTouchTarget)
+        ) {
+            Text(if (isGranted) "Permitido" else "Permitir")
+        }
     }
 }

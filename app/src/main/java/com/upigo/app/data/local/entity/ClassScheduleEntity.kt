@@ -23,5 +23,6 @@ data class ClassScheduleEntity(
     val colorHex: Long,
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val updatedAt: Long,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val ownerUserId: String = ""
 )

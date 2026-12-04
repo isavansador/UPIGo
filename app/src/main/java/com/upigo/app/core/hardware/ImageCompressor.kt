@@ -3,9 +3,11 @@ package com.upigo.app.core.hardware
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,57 +31,103 @@ class ImageCompressor @Inject constructor(
         maxDimensionPx: Int = DEFAULT_MAX_DIMENSION_PX,
         quality: Int = DEFAULT_QUALITY
     ): Result<String> = withContext(Dispatchers.IO) {
+        var tempFile: File? = null
         try {
             require(maxDimensionPx > 0) { "maxDimensionPx must be positive" }
 
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(sourceUri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, bounds)
-            } ?: return@withContext Result.failure(
-                IllegalArgumentException("Unable to open image stream for URI: $sourceUri")
-            )
+            val stagingDir = File(context.cacheDir, "upigo_image_staging").apply { mkdirs() }
+            val copiedFile = File(stagingDir, "src_${UUID.randomUUID()}.tmp")
+            tempFile = copiedFile
 
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            if (!copyUriToTempFile(sourceUri, copiedFile) || !copiedFile.exists() || copiedFile.length() == 0L) {
                 return@withContext Result.failure(
-                    IllegalArgumentException("Invalid image bounds for URI: $sourceUri")
+                    IllegalArgumentException("No se pudo abrir la imagen seleccionada: $sourceUri")
                 )
             }
 
-            val sampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, maxDimensionPx)
-            val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = sampleSize
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-
-            val decodedBitmap = context.contentResolver.openInputStream(sourceUri)?.use { stream ->
-                BitmapFactory.decodeStream(stream, null, decodeOptions)
-            } ?: return@withContext Result.failure(
-                IllegalStateException("Failed to decode bitmap for URI: $sourceUri")
-            )
-
-            val orientation = runCatching {
-                context.contentResolver.openInputStream(sourceUri)?.use { exifStream ->
-                    ExifInterface(exifStream).getAttributeInt(
-                        ExifInterface.TAG_ORIENTATION,
-                        ExifInterface.ORIENTATION_UNDEFINED
-                    )
-                } ?: ExifInterface.ORIENTATION_UNDEFINED
-            }.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
-
-            persistNormalizedBitmap(
-                decodedBitmap = decodedBitmap,
-                exifOrientation = orientation,
+            val compressedResult = compressFileToLocalFile(
+                sourceFile = copiedFile,
                 filePrefix = filePrefix,
                 maxDimensionPx = maxDimensionPx,
                 quality = quality
             )
+            if (compressedResult.isSuccess) {
+                return@withContext compressedResult
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val decoded = decodeWithImageDecoder(copiedFile, maxDimensionPx)
+                if (decoded != null) {
+                    // ImageDecoder already applies EXIF orientation automatically
+                    return@withContext persistNormalizedBitmap(
+                        decodedBitmap = decoded,
+                        exifOrientation = ExifInterface.ORIENTATION_NORMAL,
+                        filePrefix = filePrefix,
+                        maxDimensionPx = maxDimensionPx,
+                        quality = quality
+                    )
+                }
+            }
+
+            compressedResult
         } catch (ce: CancellationException) {
             throw ce
         } catch (oom: OutOfMemoryError) {
             Result.failure(IllegalStateException("Out of memory while compressing image", oom))
         } catch (e: Exception) {
             Result.failure(e)
+        } finally {
+            tempFile?.let { file ->
+                if (file.exists()) {
+                    file.delete()
+                }
+            }
         }
+    }
+
+    private fun copyUriToTempFile(sourceUri: Uri, destination: File): Boolean {
+        val streamCopied = runCatching {
+            context.contentResolver.openInputStream(sourceUri)?.use { input ->
+                FileOutputStream(destination).use { output ->
+                    input.copyTo(output)
+                }
+                true
+            } ?: false
+        }.getOrDefault(false)
+        if (streamCopied && destination.length() > 0L) {
+            return true
+        }
+
+        return runCatching {
+            context.contentResolver.openFileDescriptor(sourceUri, "r")?.use { pfd ->
+                FileInputStream(pfd.fileDescriptor).use { input ->
+                    FileOutputStream(destination).use { output ->
+                        input.copyTo(output)
+                    }
+                }
+                destination.length() > 0L
+            } ?: false
+        }.getOrDefault(false)
+    }
+
+    private fun decodeWithImageDecoder(sourceFile: File, maxDimensionPx: Int): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        return runCatching {
+            val source = ImageDecoder.createSource(sourceFile)
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val width = info.size.width
+                val height = info.size.height
+                val maxSide = maxOf(width, height)
+                if (maxSide > maxDimensionPx && width > 0 && height > 0) {
+                    val scale = maxDimensionPx.toFloat() / maxSide.toFloat()
+                    decoder.setTargetSize(
+                        (width * scale).roundToInt().coerceAtLeast(1),
+                        (height * scale).roundToInt().coerceAtLeast(1)
+                    )
+                }
+            }
+        }.getOrNull()
     }
 
     suspend fun compressFileToLocalFile(

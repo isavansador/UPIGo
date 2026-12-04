@@ -113,6 +113,9 @@ fun CredentialScreen(
     var pendingCaptureTarget by rememberSaveable { mutableStateOf<CredentialPhotoTarget?>(null) }
     var showCameraRationale by rememberSaveable { mutableStateOf(false) }
     var isCameraPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedMediaBefore by rememberSaveable { mutableStateOf(false) }
+    var showMediaRationale by rememberSaveable { mutableStateOf(false) }
+    var isMediaPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
     var galleryTarget by rememberSaveable { mutableStateOf<CredentialPhotoTarget?>(null) }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
@@ -141,6 +144,57 @@ fun CredentialScreen(
         galleryTarget = null
         if (uri != null && target != null) {
             viewModel.onGalleryImageSelected(uri, target)
+        }
+    }
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        hasRequestedMediaBefore = true
+        val target = galleryTarget
+        if (PermissionUtils.isMediaImagesPermissionGranted(context) && target != null) {
+            galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } else {
+            val resolved = PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true
+            )
+            isMediaPermanentlyDenied = resolved == PermissionState.PERMANENTLY_DENIED
+            showMediaRationale = true
+        }
+    }
+
+    fun requestGalleryFor(target: CredentialPhotoTarget) {
+        when (
+            PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = hasRequestedMediaBefore
+            )
+        ) {
+            PermissionState.GRANTED -> {
+                galleryTarget = target
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }
+            PermissionState.NOT_REQUESTED -> {
+                galleryTarget = target
+                mediaPermissionLauncher.launch(PermissionUtils.mediaImagesPermission())
+            }
+            PermissionState.RATIONALE_REQUIRED -> {
+                galleryTarget = target
+                isMediaPermanentlyDenied = false
+                showMediaRationale = true
+            }
+            PermissionState.PERMANENTLY_DENIED -> {
+                galleryTarget = target
+                isMediaPermanentlyDenied = true
+                showMediaRationale = true
+            }
         }
     }
 
@@ -258,12 +312,7 @@ fun CredentialScreen(
                             target = target,
                             localPath = localPath,
                             onCameraClick = { requestCameraFor(target) },
-                            onGalleryClick = {
-                                galleryTarget = target
-                                galleryLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            }
+                            onGalleryClick = { requestGalleryFor(target) }
                         )
                     }
                 }
@@ -307,6 +356,30 @@ fun CredentialScreen(
             onDismiss = {
                 showCameraRationale = false
                 pendingCaptureTarget = null
+            }
+        )
+    }
+
+    if (showMediaRationale) {
+        PermissionRationaleDialog(
+            title = "Permiso de imágenes y galería",
+            message = if (isMediaPermanentlyDenied) {
+                "El permiso de acceso a imágenes fue rechazado permanentemente. Habilítalo en Ajustes de la aplicación para cargar fotografías desde tu galería."
+            } else {
+                "UPIGo necesita acceso a tus imágenes para seleccionar la fotografía de tu credencial estudiantil."
+            },
+            isPermanentlyDenied = isMediaPermanentlyDenied,
+            onRequestPermission = {
+                showMediaRationale = false
+                mediaPermissionLauncher.launch(PermissionUtils.mediaImagesPermission())
+            },
+            onOpenSettings = {
+                showMediaRationale = false
+                PermissionUtils.openAppSettings(context)
+            },
+            onDismiss = {
+                showMediaRationale = false
+                galleryTarget = null
             }
         )
     }
@@ -423,23 +496,25 @@ private fun OfficialIpnCredentialTopHeader(
         }
 
         // Sub-header "Credencial Escolar" + Sync status pill
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(IpnSubHeaderGuinda)
-                .padding(horizontal = UpigoSpacing.md, vertical = 6.dp)
+                .padding(horizontal = UpigoSpacing.md, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(UpigoSpacing.sm)
         ) {
             Text(
                 text = "Credencial Escolar",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = Color.White,
-                modifier = Modifier.align(Alignment.Center)
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             data?.credential?.let { cred ->
-                Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-                    SyncStatusBadge(status = cred.syncStatus)
-                }
+                SyncStatusBadge(status = cred.syncStatus)
             }
         }
     }

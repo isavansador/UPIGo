@@ -1,5 +1,8 @@
 package com.upigo.app.ui.navigation
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -26,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.upigo.app.core.hardware.CameraCaptureHelper
+import com.upigo.app.core.hardware.PermissionUtils
 import com.upigo.app.ui.screens.academic.AcademicScreen
 import com.upigo.app.ui.screens.academic.AcademicViewModel
 import com.upigo.app.ui.screens.agenda.AgendaScreen
@@ -53,11 +61,27 @@ fun UpigoNavHost(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
+    val context = LocalContext.current
+    var hasPromptedNotificationPermission by rememberSaveable { mutableStateOf(false) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
 
     val mainRoutes = UpigoBottomNavItems.map { it.route.route }.toSet()
     val authRoutes = setOf(UpigoRoute.Login.route, UpigoRoute.Register.route)
 
     LaunchedEffect(isLoggedIn) {
+        if (isLoggedIn) {
+            if (
+                !hasPromptedNotificationPermission &&
+                PermissionUtils.requiresNotificationPermission() &&
+                !PermissionUtils.isNotificationPermissionGranted(context)
+            ) {
+                hasPromptedNotificationPermission = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
         if (isLoggedIn && currentRoute !in mainRoutes) {
             navController.navigate(UpigoRoute.Dashboard.route) {
                 popUpTo(0) { inclusive = true }

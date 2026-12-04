@@ -184,7 +184,8 @@ class DemoUserSeeder @Inject constructor(
                     colorHex = item.colorHex,
                     syncStatus = item.syncStatus,
                     updatedAt = now,
-                    isDeleted = false
+                    isDeleted = false,
+                    ownerUserId = spec.id
                 )
             )
         }
@@ -225,7 +226,8 @@ class DemoUserSeeder @Inject constructor(
                     reminderScheduledAt = null,
                     syncStatus = if (idx == 1) SyncStatus.PENDING else SyncStatus.SYNCED,
                     updatedAt = now,
-                    isDeleted = false
+                    isDeleted = false,
+                    ownerUserId = spec.id
                 )
             )
         }
@@ -271,7 +273,8 @@ class DemoUserSeeder @Inject constructor(
                     reminderScheduledAt = null,
                     syncStatus = item.syncStatus,
                     updatedAt = now,
-                    isDeleted = false
+                    isDeleted = false,
+                    ownerUserId = spec.id
                 )
             )
         }
@@ -322,7 +325,8 @@ class DemoUserSeeder @Inject constructor(
                     isInProgress = item.isInProgress,
                     syncStatus = item.syncStatus,
                     updatedAt = now,
-                    isDeleted = false
+                    isDeleted = false,
+                    ownerUserId = spec.id
                 )
             )
         }

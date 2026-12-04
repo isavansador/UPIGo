@@ -12,8 +12,14 @@ interface TaskDao {
     @Query("SELECT * FROM tasks WHERE isDeleted = 0 ORDER BY isCompleted ASC, dueDateEpochDay ASC, dueTimeMinutes ASC")
     fun observeAllActive(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM tasks WHERE isDeleted = 0 AND ownerUserId = :ownerUserId ORDER BY isCompleted ASC, dueDateEpochDay ASC, dueTimeMinutes ASC")
+    fun observeAllActiveByUser(ownerUserId: String): Flow<List<TaskEntity>>
+
     @Query("SELECT * FROM tasks WHERE isDeleted = 0 AND isCompleted = 0 ORDER BY dueDateEpochDay ASC, dueTimeMinutes ASC")
     fun observePendingTasks(): Flow<List<TaskEntity>>
+
+    @Query("SELECT * FROM tasks WHERE isDeleted = 0 AND ownerUserId = :ownerUserId AND isCompleted = 0 ORDER BY dueDateEpochDay ASC, dueTimeMinutes ASC")
+    fun observePendingTasksByUser(ownerUserId: String): Flow<List<TaskEntity>>
 
     @Query("SELECT * FROM tasks WHERE isDeleted = 0 AND dueDateEpochDay = :epochDay ORDER BY isCompleted ASC, dueTimeMinutes ASC")
     fun observeByDate(epochDay: Long): Flow<List<TaskEntity>>

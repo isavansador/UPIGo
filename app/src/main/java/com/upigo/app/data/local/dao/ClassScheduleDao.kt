@@ -14,8 +14,14 @@ interface ClassScheduleDao {
     @Query("SELECT * FROM class_schedules WHERE isDeleted = 0 ORDER BY dayOfWeek ASC, startMinutes ASC")
     fun observeAllActive(): Flow<List<ClassScheduleEntity>>
 
+    @Query("SELECT * FROM class_schedules WHERE isDeleted = 0 AND ownerUserId = :ownerUserId ORDER BY dayOfWeek ASC, startMinutes ASC")
+    fun observeAllActiveByUser(ownerUserId: String): Flow<List<ClassScheduleEntity>>
+
     @Query("SELECT * FROM class_schedules WHERE isDeleted = 0 AND dayOfWeek = :dayOfWeek ORDER BY startMinutes ASC")
     fun observeByDay(dayOfWeek: Int): Flow<List<ClassScheduleEntity>>
+
+    @Query("SELECT * FROM class_schedules WHERE isDeleted = 0 AND ownerUserId = :ownerUserId AND dayOfWeek = :dayOfWeek ORDER BY startMinutes ASC")
+    fun observeByDayAndUser(dayOfWeek: Int, ownerUserId: String): Flow<List<ClassScheduleEntity>>
 
     @Transaction
     @Query("SELECT * FROM class_schedules WHERE isDeleted = 0 ORDER BY dayOfWeek ASC, startMinutes ASC")

@@ -25,7 +25,7 @@ import com.upigo.app.data.local.entity.TaskEntity
         TaskEntity::class,
         AcademicRecordEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 @TypeConverters(RoomConverters::class)
@@ -46,6 +46,23 @@ abstract class UpigoDatabase : RoomDatabase() {
                 )
                 db.execSQL(
                     "ALTER TABLE student_profiles ADD COLUMN modality TEXT NOT NULL DEFAULT 'MODALIDAD ESCOLARIZADA'"
+                )
+            }
+        }
+
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE class_schedules ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE exams ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE tasks ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''"
+                )
+                db.execSQL(
+                    "ALTER TABLE academic_records ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''"
                 )
             }
         }

@@ -25,6 +25,24 @@ object PermissionUtils {
     fun requiresNotificationPermission(sdkInt: Int = Build.VERSION.SDK_INT): Boolean =
         sdkInt >= Build.VERSION_CODES.TIRAMISU
 
+    fun mediaImagesPermission(sdkInt: Int = Build.VERSION.SDK_INT): String =
+        if (sdkInt >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_IMAGES
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    fun isMediaImagesPermissionGranted(
+        context: Context,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+        permissionChecker: (Context, String) -> Boolean = ::checkSelfPermissionCompat
+    ): Boolean = runCatching {
+        val primaryGranted = permissionChecker(context, mediaImagesPermission(sdkInt))
+        val selectedGranted = sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            permissionChecker(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+        primaryGranted || selectedGranted
+    }.getOrDefault(false)
+
     fun isCameraPermissionGranted(
         context: Context,
         permissionChecker: (Context, String) -> Boolean = ::checkSelfPermissionCompat
@@ -104,6 +122,24 @@ object PermissionUtils {
         }
         val granted = isNotificationPermissionGranted(context, sdkInt, permissionChecker)
         val rationale = if (granted) false else rationaleChecker(activity, Manifest.permission.POST_NOTIFICATIONS)
+        return resolvePermissionState(
+            isGranted = granted,
+            hasRequestedBefore = hasRequestedBefore,
+            shouldShowRationale = rationale
+        )
+    }
+
+    fun resolveMediaImagesPermissionState(
+        context: Context,
+        activity: Activity?,
+        hasRequestedBefore: Boolean,
+        sdkInt: Int = Build.VERSION.SDK_INT,
+        permissionChecker: (Context, String) -> Boolean = ::checkSelfPermissionCompat,
+        rationaleChecker: (Activity?, String) -> Boolean = ::shouldShowRationale
+    ): PermissionState {
+        val granted = isMediaImagesPermissionGranted(context, sdkInt, permissionChecker)
+        val permission = mediaImagesPermission(sdkInt)
+        val rationale = if (granted) false else rationaleChecker(activity, permission)
         return resolvePermissionState(
             isGranted = granted,
             hasRequestedBefore = hasRequestedBefore,

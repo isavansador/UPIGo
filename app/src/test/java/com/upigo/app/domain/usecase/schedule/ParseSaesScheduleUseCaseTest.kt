@@ -160,4 +160,169 @@ class ParseSaesScheduleUseCaseTest {
         assertTrue(movil.all { it.building == "Edificio de Ingeniería (CI)" && it.classroom == "000" })
         assertEquals(listOf(2, 4), movil.map { it.dayOfWeek }.sorted())
     }
+
+    @Test
+    fun `splits compact SAES rows with fused group-subject prefix without merging professors`() {
+        fun line(text: String, x: Float, y: Float, width: Float = 80f) = PositionedTextLine(
+            text = text,
+            minX = x,
+            maxX = x + width,
+            centerX = x + width / 2f,
+            topY = y - 6f,
+            bottomY = y + 2f,
+            centerY = y - 2f
+        )
+
+        // Centered headers + 22pt compact row pitch + fused "5NM56 S501 - HACKEO..." line
+        val page = listOf(
+            line("Gpo.", 25f, 100f, 25f),
+            line("Unidad de aprendizaje", 95f, 100f, 100f),
+            line("Créditos", 230f, 100f, 40f),
+            line("Profesor", 300f, 100f, 70f),
+            line("Lunes", 420f, 100f, 45f),
+            line("Miércoles", 500f, 100f, 55f),
+
+            // Row 1 at Y=120 (fused Gpo. + Subject, no standalone group anchor)
+            line("5NM56 S501 - HACKEO ÉTICO (INFORMÁTICA)", 25f, 120f, 185f),
+            line("5.00", 235f, 120f, 28f),
+            line("ANDRADE CEDILLO MARCO FERNANDO", 280f, 120f, 120f),
+            line("13:00 - 16:00", 420f, 118f, 48f),
+            line("Edificio: CI Salón: 000", 420f, 125f, 65f),
+
+            // Row 2 at Y=142 (22pt below Row 1 — previously merged under 28f threshold!)
+            line("6TV60 T606 - ECONOMÍA DE LA INGENIERÍA", 25f, 142f, 185f),
+            line("7.00", 235f, 142f, 28f),
+            line("AGUILAR GARCÍA ÁNGEL", 280f, 142f, 120f),
+            line("16:00 - 18:00", 500f, 140f, 48f),
+            line("Edificio: LE Salón: 102", 500f, 147f, 65f)
+        )
+
+        val result = useCase(listOf(page))
+
+        assertEquals(2, result.sessions.size)
+
+        val hackeo = result.sessions.first { it.groupCode == "5NM56" }
+        assertEquals("HACKEO ÉTICO (INFORMÁTICA)", hackeo.subjectName)
+        assertEquals("ANDRADE CEDILLO MARCO FERNANDO", hackeo.professor)
+        assertEquals(1, hackeo.dayOfWeek)
+        assertEquals("Edificio de Ingeniería (CI)", hackeo.building)
+
+        val economia = result.sessions.first { it.groupCode == "6TV60" }
+        assertEquals("ECONOMÍA DE LA INGENIERÍA", economia.subjectName)
+        assertEquals("AGUILAR GARCÍA ÁNGEL", economia.professor)
+        assertEquals(3, economia.dayOfWeek)
+        assertEquals("Edificio de Pesados (LE)", economia.building)
+        assertEquals("102", economia.classroom)
+    }
+
+    @Test
+    fun `parses exact 5-6pt real HorarioAlumno PDF geometry across 7 rows without merging`() {
+        fun pdfLine(text: String, x: Float, y: Float, height: Float = 5.5f, width: Float) =
+            PositionedTextLine(
+                text = text,
+                minX = x,
+                maxX = x + width,
+                centerX = x + width / 2f,
+                topY = y - height,
+                bottomY = y,
+                centerY = y - height / 2f
+            )
+
+        // Exact coordinates from HorarioAlumno_2024602027.pdf (centered headers vs left-aligned data)
+        val page = listOf(
+            pdfLine("Créditos", 230.7f, 380.5f, 5f, 20f),
+            pdfLine("Gpo.", 35.8f, 382.0f, 8f, 16f),
+            pdfLine("Unidad de aprendizaje", 99.9f, 382.0f, 8f, 92f),
+            pdfLine("Profesor", 291.9f, 382.0f, 8f, 36f),
+            pdfLine("Lunes", 388.3f, 382.0f, 8f, 24f),
+            pdfLine("Martes", 467.6f, 382.0f, 8f, 26f),
+            pdfLine("Miércoles", 542.5f, 382.0f, 8f, 38f),
+            pdfLine("Jueves", 627.8f, 382.0f, 8f, 28f),
+            pdfLine("Viernes", 707.3f, 382.0f, 8f, 29f),
+
+            // Row 1: 4NV42 (wrapped short subject / left-aligned professor starting at 258.8)
+            pdfLine("4NV42", 35.8f, 407.0f, 6f, 20f),
+            pdfLine("N402 - DISPOSITIVOS PROGRAMABLES  -- RECURSANDO --", 61.9f, 404.0f, 5f, 145f),
+            pdfLine("5.00", 236.0f, 406.5f, 5f, 12f),
+            pdfLine("MORALES CASTILLO VICTOR", 258.8f, 406.5f, 5f, 80f),
+            pdfLine("18:00 - 19:00", 382.4f, 398.0f, 6f, 40f),
+            pdfLine("Edificio: LE", 385.1f, 410.0f, 6f, 32f),
+            pdfLine("Salón: 001", 385.8f, 416.0f, 6f, 30f),
+
+            // Row 2: 5NV56
+            pdfLine("5NV56", 35.8f, 441.0f, 6f, 20f),
+            pdfLine("S501 - HACKEO ÉTICO (INFORMÁTICA)", 61.9f, 440.5f, 5f, 100f),
+            pdfLine("5.00", 236.0f, 440.5f, 5f, 12f),
+            pdfLine("ANDRADE CEDILLO MARCO FERNANDO", 258.8f, 440.5f, 5f, 98f),
+            pdfLine("15:00 - 16:00", 543.3f, 432.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 546.6f, 444.0f, 6f, 30f),
+            pdfLine("Salón: 000", 546.6f, 450.0f, 6f, 30f),
+
+            // Row 3: 6NM60
+            pdfLine("6NM60", 35.3f, 475.0f, 6f, 20f),
+            pdfLine("N605 - FUNDAMENTOS DE IA", 61.9f, 474.5f, 5f, 75f),
+            pdfLine("7.00", 236.0f, 474.5f, 5f, 12f),
+            pdfLine("ANDRADE CEDILLO", 258.8f, 471.5f, 5f, 55f),
+            pdfLine("MARCO FERNANDO", 258.8f, 477.5f, 5f, 52f),
+            pdfLine("07:00 - 09:00", 704.1f, 466.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 707.5f, 478.0f, 6f, 30f),
+            pdfLine("Salón: 000", 707.5f, 484.0f, 6f, 30f),
+
+            // Row 4: 6NM61
+            pdfLine("6NM61", 35.3f, 509.0f, 6f, 20f),
+            pdfLine("N604 - REDES Y CONECTIVIDAD", 61.9f, 508.5f, 5f, 88f),
+            pdfLine("7.00", 236.0f, 508.5f, 5f, 12f),
+            pdfLine("CUEVAS ESCOBAR SUSANA", 258.8f, 508.5f, 5f, 72f),
+            pdfLine("11:00 - 13:00", 382.4f, 500.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 385.8f, 512.0f, 6f, 30f),
+            pdfLine("Salón: 000", 385.8f, 518.0f, 6f, 30f),
+
+            // Row 5: 6NM61 Programación Móvil
+            pdfLine("6NM61", 35.3f, 543.0f, 6f, 20f),
+            pdfLine("N607 - PROGRAMACIÓN MÓVIL", 61.9f, 542.5f, 5f, 82f),
+            pdfLine("6.00", 236.0f, 542.5f, 5f, 12f),
+            pdfLine("AGUILAR GARCÍA ÁNGEL", 258.8f, 542.5f, 5f, 68f),
+            pdfLine("09:00 - 11:00", 462.9f, 534.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 466.2f, 546.0f, 6f, 30f),
+            pdfLine("Salón: 000", 466.2f, 552.0f, 6f, 30f),
+
+            // Row 6: 6NM63
+            pdfLine("6NM63", 35.3f, 577.0f, 6f, 20f),
+            pdfLine("N606 - PRUEBAS", 61.9f, 576.5f, 5f, 46f),
+            pdfLine("6.00", 236.0f, 576.5f, 5f, 12f),
+            pdfLine("MARES ROMERO", 258.8f, 573.5f, 5f, 42f),
+            pdfLine("MA. EUGENIA", 258.8f, 579.5f, 5f, 40f),
+            pdfLine("13:00 - 15:00", 462.9f, 568.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 466.2f, 580.0f, 6f, 30f),
+            pdfLine("Salón: 000", 466.2f, 586.0f, 6f, 30f),
+
+            // Row 7: 6TV60
+            pdfLine("6TV60", 36.1f, 611.0f, 6f, 20f),
+            pdfLine("T606 - ECONOMÍA DE LA INGENIERÍA", 61.9f, 610.5f, 5f, 102f),
+            pdfLine("7.00", 236.0f, 610.5f, 5f, 12f),
+            pdfLine("CISNEROS MOLINA FIDEL", 258.8f, 610.5f, 5f, 70f),
+            pdfLine("16:00 - 18:00", 382.4f, 602.0f, 6f, 40f),
+            pdfLine("Edificio: CI", 385.8f, 614.0f, 6f, 30f),
+            pdfLine("Salón: 000", 385.8f, 620.0f, 6f, 30f)
+        )
+
+        val result = useCase(listOf(page))
+
+        assertEquals(7, result.sessions.size)
+        val subjects = result.sessions.map { it.subjectName }.toSet()
+        assertEquals(
+            setOf(
+                "DISPOSITIVOS PROGRAMABLES",
+                "HACKEO ÉTICO (INFORMÁTICA)",
+                "FUNDAMENTOS DE IA",
+                "REDES Y CONECTIVIDAD",
+                "PROGRAMACIÓN MÓVIL",
+                "PRUEBAS",
+                "ECONOMÍA DE LA INGENIERÍA"
+            ),
+            subjects
+        )
+        assertEquals("MARES ROMERO MA. EUGENIA", result.sessions.first { it.groupCode == "6NM63" }.professor)
+        assertEquals("ANDRADE CEDILLO MARCO FERNANDO", result.sessions.first { it.groupCode == "6NM60" }.professor)
+    }
 }

@@ -236,7 +236,7 @@ class SaesDocumentExtractor @Inject constructor(
                     val curr = ordered[i]
                     val prevEnd = prev.xDirAdj + prev.widthDirAdj
                     val gap = curr.xDirAdj - prevEnd
-                    val spaceThreshold = maxOf(prev.widthOfSpace * 2.2f, 7.5f)
+                    val spaceThreshold = maxOf(prev.widthOfSpace * 1.7f, 3.6f)
                     if (gap > spaceThreshold) {
                         toPositionedLine(currentChunk)?.let(segments::add)
                         currentChunk = mutableListOf(curr)

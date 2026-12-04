@@ -131,18 +131,26 @@ class ParseSaesScheduleUseCase @Inject constructor() {
         subjectColorMap: MutableMap<String, Long>
     ): List<ParsedScheduleSession> {
         val headerSpec = detectTableHeader(lines) ?: return emptyList()
-        val bodyLines = lines.filter { line ->
+        val rawBodyLines = lines.filter { line ->
             line.centerY > headerSpec.headerBottomY && !isFooterLine(line.text)
         }
+        val bodyLines = normalizeBodyFragments(rawBodyLines, headerSpec)
         if (bodyLines.isEmpty()) return emptyList()
 
         val rowBands = buildRowBands(bodyLines, headerSpec)
         if (rowBands.isEmpty()) return emptyList()
 
         val sessions = mutableListOf<ParsedScheduleSession>()
+        val rowsByBandIndex = bodyLines.groupBy { line ->
+            rowBands.indices.firstOrNull { idx ->
+                line.centerY >= rowBands[idx].topY && line.centerY < rowBands[idx].bottomY
+            } ?: rowBands.indices.minByOrNull { idx ->
+                abs(line.centerY - rowBands[idx].anchorY)
+            } ?: 0
+        }
 
-        for (band in rowBands) {
-            val rowLines = bodyLines.filter { it.centerY >= band.topY && it.centerY < band.bottomY }
+        for (bandIdx in rowBands.indices) {
+            val rowLines = rowsByBandIndex[bandIdx].orEmpty()
             if (rowLines.isEmpty()) continue
 
             val groupCode = rowLines
@@ -253,76 +261,158 @@ class ParseSaesScheduleUseCase @Inject constructor() {
             addAll(dayMatches.values)
         }
         val headerBottomY = headerLines.maxOf { it.bottomY } + 2f
+        val headerHeight = headerLines
+            .map { (it.bottomY - it.topY).coerceAtLeast(4f) }
+            .sorted()
+            .let { it[it.size / 2] }
+        val pad = (headerHeight * 0.45f).coerceIn(3f, 12f)
 
         val dayColumns = dayMatches.mapValues { it.value.centerX }
         val earliestDayLeft = dayMatches.values.minOf { it.minX }
 
         val professorX = professorLine?.minX ?: (earliestDayLeft - 80f)
         val creditsX = creditsLine?.minX ?: (professorX - 45f)
-        val subjectX = subjectLine?.minX ?: ((gpoLine?.maxX ?: 0f) + 6f)
-        val scheduleZoneMinX = (professorLine?.maxX?.let { maxOf(it + 8f, earliestDayLeft - 18f) })
+        val subjectX = subjectLine?.minX ?: ((gpoLine?.maxX ?: 0f) + pad)
+        val subjectMinX = if (gpoLine != null) {
+            gpoLine.maxX + pad
+        } else {
+            minOf(subjectX, creditsX) - pad
+        }
+        val creditsMinX = creditsLine?.let { it.minX - pad } ?: (creditsX - pad * 2f)
+        val professorMinX = if (creditsLine != null) {
+            creditsLine.maxX + pad
+        } else {
+            professorX - pad
+        }
+        val scheduleZoneMinX = professorLine?.maxX?.let { maxOf(it + pad * 2f, earliestDayLeft - 18f) }
             ?: (earliestDayLeft - 18f)
 
         return TableHeaderSpec(
             headerBottomY = headerBottomY,
-            subjectMinX = minOf(subjectX, creditsX) - 6f,
-            creditsMinX = creditsX - 8f,
-            professorMinX = professorX - 8f,
+            subjectMinX = subjectMinX,
+            creditsMinX = creditsMinX,
+            professorMinX = professorMinX,
             scheduleZoneMinX = scheduleZoneMinX,
             dayColumns = dayColumns
         )
+    }
+
+    private fun normalizeBodyFragments(
+        lines: List<PositionedTextLine>,
+        headerSpec: TableHeaderSpec
+    ): List<PositionedTextLine> {
+        val result = ArrayList<PositionedTextLine>(lines.size + 8)
+        for (line in lines) {
+            val text = line.text.trim()
+            if (line.minX < headerSpec.creditsMinX) {
+                val fusedGroupMatch = FUSED_GROUP_PREFIX_REGEX.find(text)
+                if (fusedGroupMatch != null) {
+                    val groupPart = fusedGroupMatch.groupValues[1].trim()
+                    val restPart = fusedGroupMatch.groupValues[2].trim()
+                    if (restPart.isNotEmpty() && !restPart.equals("RECURSANDO", ignoreCase = true)) {
+                        val width = (line.maxX - line.minX).coerceAtLeast(20f)
+                        val ratio = (groupPart.length.toFloat() / text.length.toFloat()).coerceIn(0.12f, 0.45f)
+                        val splitX = line.minX + width * ratio
+                        val leftMaxX = (splitX - 2f).coerceAtLeast(line.minX + 4f)
+                        val rightMinX = maxOf(splitX + 2f, headerSpec.subjectMinX + 2f).coerceAtMost(line.maxX - 4f)
+                        result += line.copy(
+                            text = groupPart,
+                            maxX = leftMaxX,
+                            centerX = (line.minX + leftMaxX) / 2f
+                        )
+                        result += line.copy(
+                            text = restPart,
+                            minX = rightMinX,
+                            centerX = (rightMinX + line.maxX) / 2f
+                        )
+                        continue
+                    }
+                }
+            }
+            result += line
+        }
+        return result
     }
 
     private fun buildRowBands(
         bodyLines: List<PositionedTextLine>,
         headerSpec: TableHeaderSpec
     ): List<RowBand> {
-        // Primary: group anchors in the Gpo. column (e.g., 4NV42, 6NM61, 6TV60)
-        val groupAnchors = bodyLines
-            .filter { line ->
-                line.centerX < headerSpec.subjectMinX &&
-                    GROUP_CODE_REGEX.matches(line.text.trim())
-            }
-            .sortedBy { it.centerY }
-
-        if (groupAnchors.isNotEmpty()) {
-            val minY = bodyLines.minOf { it.topY } - 4f
-            val maxY = bodyLines.maxOf { it.bottomY } + 6f
-            return groupAnchors.mapIndexed { idx, anchor ->
-                val top = if (idx == 0) {
-                    minOf(minY, anchor.topY - 24f)
-                } else {
-                    (groupAnchors[idx - 1].centerY + anchor.centerY) / 2f
-                }
-                val bottom = if (idx == groupAnchors.lastIndex) {
-                    maxY
-                } else {
-                    (anchor.centerY + groupAnchors[idx + 1].centerY) / 2f
-                }
-                RowBand(top, bottom)
-            }
-        }
-
-        // Fallback: cluster vertical Y positions of time ranges (HH:MM - HH:MM)
-        val timeLines = bodyLines
-            .filter { TIME_RANGE_REGEX.containsMatchIn(it.text) }
-            .sortedBy { it.centerY }
-        if (timeLines.isEmpty()) return emptyList()
-
-        val rowCenters = mutableListOf<Float>()
-        for (line in timeLines) {
-            val last = rowCenters.lastOrNull()
-            if (last == null || abs(line.centerY - last) > 28f) {
-                rowCenters += line.centerY
-            }
-        }
         val minY = bodyLines.minOf { it.topY } - 6f
         val maxY = bodyLines.maxOf { it.bottomY } + 6f
-        return rowCenters.mapIndexed { idx, cy ->
-            val top = if (idx == 0) minY else (rowCenters[idx - 1] + cy) / 2f
-            val bottom = if (idx == rowCenters.lastIndex) maxY else (cy + rowCenters[idx + 1]) / 2f
-            RowBand(top, bottom)
+        val medianHeight = bodyLines
+            .map { (it.bottomY - it.topY).coerceAtLeast(4f) }
+            .sorted()
+            .let { it[it.size / 2] }
+        val anchorMinGap = (medianHeight * 1.4f).coerceIn(10f, 36f)
+
+        // Tier 1: group anchors in the Gpo. column (e.g., 4NV42, 6NM61, 6TV60)
+        val groupAnchors = clusterVerticalAnchors(
+            bodyLines.filter { line ->
+                line.centerX < headerSpec.subjectMinX &&
+                    GROUP_CODE_REGEX.matches(line.text.trim())
+            },
+            minGap = anchorMinGap
+        )
+
+        if (groupAnchors.isNotEmpty()) {
+            return createBandsFromCenters(groupAnchors, minY, maxY)
         }
+
+        // Tier 2: credit decimal anchors (e.g., 5.00, 7.00) - one per subject row in SAES
+        val creditAnchors = clusterVerticalAnchors(
+            bodyLines.filter { line ->
+                line.centerX >= headerSpec.creditsMinX &&
+                    line.centerX < headerSpec.professorMinX &&
+                    EXACT_CREDITS_ANCHOR_REGEX.matches(line.text.trim())
+            },
+            minGap = anchorMinGap
+        )
+
+        if (creditAnchors.isNotEmpty()) {
+            return createBandsFromCenters(creditAnchors, minY, maxY)
+        }
+
+        // Tier 3: cluster vertical Y positions of time ranges (HH:MM - HH:MM)
+        val timeLines = bodyLines.filter { TIME_RANGE_REGEX.containsMatchIn(it.text) }
+        val rowCenters = clusterVerticalAnchors(timeLines, minGap = anchorMinGap)
+        if (rowCenters.isEmpty()) return emptyList()
+
+        return createBandsFromCenters(rowCenters, minY, maxY)
+    }
+
+    private fun clusterVerticalAnchors(
+        lines: List<PositionedTextLine>,
+        minGap: Float
+    ): List<Float> {
+        if (lines.isEmpty()) return emptyList()
+        val sorted = lines.sortedBy { it.centerY }
+        val centers = mutableListOf<Float>()
+        for (line in sorted) {
+            val last = centers.lastOrNull()
+            if (last == null || abs(line.centerY - last) > minGap) {
+                centers += line.centerY
+            }
+        }
+        return centers
+    }
+
+    private fun createBandsFromCenters(
+        centers: List<Float>,
+        minY: Float,
+        maxY: Float
+    ): List<RowBand> = centers.mapIndexed { idx, anchorY ->
+        val top = if (idx == 0) {
+            minOf(minY, anchorY - 24f)
+        } else {
+            (centers[idx - 1] + anchorY) / 2f
+        }
+        val bottom = if (idx == centers.lastIndex) {
+            maxY
+        } else {
+            (anchorY + centers[idx + 1]) / 2f
+        }
+        RowBand(topY = top, bottomY = bottom, anchorY = anchorY)
     }
 
     private fun parseDayCells(dayLines: List<PositionedTextLine>): List<ParsedDayCell> {
@@ -383,6 +473,7 @@ class ParseSaesScheduleUseCase @Inject constructor() {
         return raw
             .replace(Regex("--\\s*RECURSANDO\\s*--", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\bRECURSANDO\\b", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("^[0-9][A-Z0-9]{3,5}\\s+(?=[A-Z0-9]{3,5}\\s*[-–]\\s*)"), "")
             .replace(Regex("^[A-Z0-9]{3,5}\\s*[-–]\\s*"), "")
             .replace(Regex("\\s+"), " ")
             .trim()
@@ -453,7 +544,8 @@ class ParseSaesScheduleUseCase @Inject constructor() {
 
     private data class RowBand(
         val topY: Float,
-        val bottomY: Float
+        val bottomY: Float,
+        val anchorY: Float
     )
 
     private data class ParsedDayCell(
@@ -474,6 +566,8 @@ class ParseSaesScheduleUseCase @Inject constructor() {
         )
 
         private val GROUP_CODE_REGEX = Regex("^[0-9][A-Z0-9]{3,5}$")
+        private val FUSED_GROUP_PREFIX_REGEX = Regex("^([0-9][A-Z0-9]{3,5})\\s+(.+)$")
+        private val EXACT_CREDITS_ANCHOR_REGEX = Regex("^\\d{1,2}\\.\\d{2}$")
         private val TIME_RANGE_REGEX = Regex("(\\d{1,2})\\s*:\\s*(\\d{2})\\s*[-–—a]\\s*(\\d{1,2})\\s*:\\s*(\\d{2})")
         private val BUILDING_REGEX = Regex("(?i)(?:edificio|edif\\.?)\\s*:?\\s*([A-Za-z0-9]+)")
         private val CLASSROOM_REGEX = Regex("(?i)sal[oó]n\\s*:?\\s*([A-Za-z0-9-]+)")

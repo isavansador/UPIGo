@@ -101,10 +101,24 @@ class FakeClassScheduleDao : ClassScheduleDao {
                 .sortedWith(compareBy({ it.dayOfWeek }, { it.startMinutes }))
         }
 
+    override fun observeAllActiveByUser(ownerUserId: String): Flow<List<ClassScheduleEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId }
+                .sortedWith(compareBy({ it.dayOfWeek }, { it.startMinutes }))
+        }
+
     override fun observeByDay(dayOfWeek: Int): Flow<List<ClassScheduleEntity>> =
         store.map { map ->
             map.values
                 .filter { !it.isDeleted && it.dayOfWeek == dayOfWeek }
+                .sortedBy { it.startMinutes }
+        }
+
+    override fun observeByDayAndUser(dayOfWeek: Int, ownerUserId: String): Flow<List<ClassScheduleEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId && it.dayOfWeek == dayOfWeek }
                 .sortedBy { it.startMinutes }
         }
 
@@ -158,10 +172,24 @@ class FakeExamDao : ExamDao {
                 .sortedWith(compareBy({ it.examDateEpochDay }, { it.examTimeMinutes }))
         }
 
+    override fun observeAllActiveByUser(ownerUserId: String): Flow<List<ExamEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId }
+                .sortedWith(compareBy({ it.examDateEpochDay }, { it.examTimeMinutes }))
+        }
+
     override fun observeUpcoming(fromEpochDay: Long): Flow<List<ExamEntity>> =
         store.map { map ->
             map.values
                 .filter { !it.isDeleted && it.examDateEpochDay >= fromEpochDay }
+                .sortedWith(compareBy({ it.examDateEpochDay }, { it.examTimeMinutes }))
+        }
+
+    override fun observeUpcomingByUser(fromEpochDay: Long, ownerUserId: String): Flow<List<ExamEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId && it.examDateEpochDay >= fromEpochDay }
                 .sortedWith(compareBy({ it.examDateEpochDay }, { it.examTimeMinutes }))
         }
 
@@ -217,10 +245,24 @@ class FakeTaskDao : TaskDao {
                 .sortedWith(compareBy({ it.isCompleted }, { it.dueDateEpochDay }, { it.dueTimeMinutes }))
         }
 
+    override fun observeAllActiveByUser(ownerUserId: String): Flow<List<TaskEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId }
+                .sortedWith(compareBy({ it.isCompleted }, { it.dueDateEpochDay }, { it.dueTimeMinutes }))
+        }
+
     override fun observePendingTasks(): Flow<List<TaskEntity>> =
         store.map { map ->
             map.values
                 .filter { !it.isDeleted && !it.isCompleted }
+                .sortedWith(compareBy({ it.dueDateEpochDay }, { it.dueTimeMinutes }))
+        }
+
+    override fun observePendingTasksByUser(ownerUserId: String): Flow<List<TaskEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId && !it.isCompleted }
                 .sortedWith(compareBy({ it.dueDateEpochDay }, { it.dueTimeMinutes }))
         }
 
@@ -286,10 +328,24 @@ class FakeAcademicRecordDao : AcademicRecordDao {
                 .sortedWith(compareBy({ it.semester }, { it.subjectName }))
         }
 
+    override fun observeAllActiveByUser(ownerUserId: String): Flow<List<AcademicRecordEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId }
+                .sortedWith(compareBy({ it.semester }, { it.subjectName }))
+        }
+
     override fun observeBySemester(semester: Int): Flow<List<AcademicRecordEntity>> =
         store.map { map ->
             map.values
                 .filter { !it.isDeleted && it.semester == semester }
+                .sortedBy { it.subjectName }
+        }
+
+    override fun observeBySemesterAndUser(semester: Int, ownerUserId: String): Flow<List<AcademicRecordEntity>> =
+        store.map { map ->
+            map.values
+                .filter { !it.isDeleted && it.ownerUserId == ownerUserId && it.semester == semester }
                 .sortedBy { it.subjectName }
         }
 

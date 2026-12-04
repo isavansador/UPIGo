@@ -140,6 +140,10 @@ fun AgendaScreen(
     var showCameraRationale by rememberSaveable { mutableStateOf(false) }
     var isCameraPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
 
+    var hasRequestedMediaBefore by rememberSaveable { mutableStateOf(false) }
+    var showMediaRationale by rememberSaveable { mutableStateOf(false) }
+    var isMediaPermanentlyDenied by rememberSaveable { mutableStateOf(false) }
+
     val notifPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -177,6 +181,50 @@ fun AgendaScreen(
     ) { uri ->
         if (uri != null) {
             viewModel.onTaskGalleryImageSelected(uri)
+        }
+    }
+
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ ->
+        hasRequestedMediaBefore = true
+        if (PermissionUtils.isMediaImagesPermissionGranted(context)) {
+            galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } else {
+            val resolved = PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true
+            )
+            isMediaPermanentlyDenied = resolved == PermissionState.PERMANENTLY_DENIED
+            showMediaRationale = true
+        }
+    }
+
+    fun requestGalleryForTaskNote() {
+        when (
+            PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = hasRequestedMediaBefore
+            )
+        ) {
+            PermissionState.GRANTED -> galleryLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+            PermissionState.NOT_REQUESTED -> mediaPermissionLauncher.launch(
+                PermissionUtils.mediaImagesPermission()
+            )
+            PermissionState.RATIONALE_REQUIRED -> {
+                isMediaPermanentlyDenied = false
+                showMediaRationale = true
+            }
+            PermissionState.PERMANENTLY_DENIED -> {
+                isMediaPermanentlyDenied = true
+                showMediaRationale = true
+            }
         }
     }
 
@@ -523,11 +571,7 @@ fun AgendaScreen(
                 if (enabled) ensureNotificationPermissionIfNeeded()
             },
             onTakePhotoClick = ::requestCameraForTaskNote,
-            onPickGalleryClick = {
-                galleryLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
+            onPickGalleryClick = ::requestGalleryForTaskNote,
             onRemovePhotoClick = viewModel::removeTaskPhoto,
             onSave = viewModel::saveTask
         )
@@ -574,6 +618,27 @@ fun AgendaScreen(
                 PermissionUtils.openAppSettings(context)
             },
             onDismiss = { showCameraRationale = false }
+        )
+    }
+
+    if (showMediaRationale) {
+        PermissionRationaleDialog(
+            title = "Permiso de imágenes y galería",
+            message = if (isMediaPermanentlyDenied) {
+                "El permiso de acceso a imágenes fue rechazado permanentemente. Habilítalo en Ajustes para adjuntar fotos de tus apuntes."
+            } else {
+                "Necesitamos permiso de acceso a imágenes para adjuntar fotografías de tus apuntes desde la galería."
+            },
+            isPermanentlyDenied = isMediaPermanentlyDenied,
+            onRequestPermission = {
+                showMediaRationale = false
+                mediaPermissionLauncher.launch(PermissionUtils.mediaImagesPermission())
+            },
+            onOpenSettings = {
+                showMediaRationale = false
+                PermissionUtils.openAppSettings(context)
+            },
+            onDismiss = { showMediaRationale = false }
         )
     }
 

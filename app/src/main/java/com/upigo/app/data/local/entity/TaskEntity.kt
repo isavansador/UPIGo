@@ -36,5 +36,6 @@ data class TaskEntity(
     val reminderScheduledAt: Long? = null,
     val syncStatus: SyncStatus = SyncStatus.PENDING,
     val updatedAt: Long,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val ownerUserId: String = ""
 )

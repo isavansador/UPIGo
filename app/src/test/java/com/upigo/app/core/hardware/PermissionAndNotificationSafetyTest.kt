@@ -1,5 +1,6 @@
 package com.upigo.app.core.hardware
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -192,5 +193,63 @@ class PermissionAndNotificationSafetyTest {
         assertFalse(legacyGrantedHelper.showReminderNotification("", "Title", "Body"))
         assertFalse(legacyGrantedHelper.showReminderNotification("task_9", "   ", "Body"))
         assertEquals(1, postCount)
+    }
+
+    @Test
+    fun `PermissionUtils resolves media image permissions for API 32, 33, and 34+ safely`() {
+        val context = mockk<Context>(relaxed = true)
+        val activity = mockk<Activity>(relaxed = true)
+
+        assertEquals(Manifest.permission.READ_EXTERNAL_STORAGE, PermissionUtils.mediaImagesPermission(32))
+        assertEquals(Manifest.permission.READ_MEDIA_IMAGES, PermissionUtils.mediaImagesPermission(33))
+        assertEquals(Manifest.permission.READ_MEDIA_IMAGES, PermissionUtils.mediaImagesPermission(34))
+
+        assertTrue(
+            PermissionUtils.isMediaImagesPermissionGranted(
+                context = context,
+                sdkInt = 34,
+                permissionChecker = { _, perm -> perm == Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED }
+            )
+        )
+        assertFalse(
+            PermissionUtils.isMediaImagesPermissionGranted(
+                context = context,
+                sdkInt = 33,
+                permissionChecker = { _, _ -> throw SecurityException("blocked") }
+            )
+        )
+        assertEquals(
+            PermissionState.NOT_REQUESTED,
+            PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = false,
+                sdkInt = 33,
+                permissionChecker = { _, _ -> false },
+                rationaleChecker = { _, _ -> false }
+            )
+        )
+        assertEquals(
+            PermissionState.RATIONALE_REQUIRED,
+            PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true,
+                sdkInt = 33,
+                permissionChecker = { _, _ -> false },
+                rationaleChecker = { _, _ -> true }
+            )
+        )
+        assertEquals(
+            PermissionState.PERMANENTLY_DENIED,
+            PermissionUtils.resolveMediaImagesPermissionState(
+                context = context,
+                activity = activity,
+                hasRequestedBefore = true,
+                sdkInt = 32,
+                permissionChecker = { _, _ -> false },
+                rationaleChecker = { _, _ -> false }
+            )
+        )
     }
 }

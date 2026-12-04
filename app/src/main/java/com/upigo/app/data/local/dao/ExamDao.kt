@@ -12,8 +12,14 @@ interface ExamDao {
     @Query("SELECT * FROM exams WHERE isDeleted = 0 ORDER BY examDateEpochDay ASC, examTimeMinutes ASC")
     fun observeAllActive(): Flow<List<ExamEntity>>
 
+    @Query("SELECT * FROM exams WHERE isDeleted = 0 AND ownerUserId = :ownerUserId ORDER BY examDateEpochDay ASC, examTimeMinutes ASC")
+    fun observeAllActiveByUser(ownerUserId: String): Flow<List<ExamEntity>>
+
     @Query("SELECT * FROM exams WHERE isDeleted = 0 AND examDateEpochDay >= :fromEpochDay ORDER BY examDateEpochDay ASC, examTimeMinutes ASC")
     fun observeUpcoming(fromEpochDay: Long): Flow<List<ExamEntity>>
+
+    @Query("SELECT * FROM exams WHERE isDeleted = 0 AND ownerUserId = :ownerUserId AND examDateEpochDay >= :fromEpochDay ORDER BY examDateEpochDay ASC, examTimeMinutes ASC")
+    fun observeUpcomingByUser(fromEpochDay: Long, ownerUserId: String): Flow<List<ExamEntity>>
 
     @Query("SELECT * FROM exams WHERE isDeleted = 0 AND examDateEpochDay = :epochDay ORDER BY examTimeMinutes ASC")
     fun observeByDate(epochDay: Long): Flow<List<ExamEntity>>

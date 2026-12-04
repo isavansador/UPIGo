@@ -32,7 +32,10 @@ object DatabaseModule {
         UpigoDatabase::class.java,
         UpigoDatabase.DATABASE_NAME
     )
-        .addMigrations(UpigoDatabase.MIGRATION_1_2)
+        .addMigrations(
+            UpigoDatabase.MIGRATION_1_2,
+            UpigoDatabase.MIGRATION_2_3
+        )
         .build()
 
     @Provides

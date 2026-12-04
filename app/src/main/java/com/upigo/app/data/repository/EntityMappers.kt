@@ -101,7 +101,8 @@ fun ClassScheduleEntity.toDomain(): ClassSchedule = ClassSchedule(
 fun ClassSchedule.toEntity(
     syncStatusOverride: EntitySyncStatus = syncStatus.toEntity(),
     updatedAtOverride: Long = updatedAt,
-    isDeleted: Boolean = false
+    isDeleted: Boolean = false,
+    ownerUserId: String = ""
 ): ClassScheduleEntity = ClassScheduleEntity(
     id = id,
     subjectName = subjectName,
@@ -114,7 +115,8 @@ fun ClassSchedule.toEntity(
     colorHex = colorHex,
     syncStatus = syncStatusOverride,
     updatedAt = updatedAtOverride,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 fun ExamEntity.toDomain(): Exam = Exam(
@@ -133,7 +135,8 @@ fun ExamEntity.toDomain(): Exam = Exam(
 fun Exam.toEntity(
     syncStatusOverride: EntitySyncStatus = syncStatus.toEntity(),
     updatedAtOverride: Long = updatedAt,
-    isDeleted: Boolean = false
+    isDeleted: Boolean = false,
+    ownerUserId: String = ""
 ): ExamEntity = ExamEntity(
     id = id,
     subjectName = subjectName,
@@ -145,7 +148,8 @@ fun Exam.toEntity(
     reminderScheduledAt = reminderScheduledAt,
     syncStatus = syncStatusOverride,
     updatedAt = updatedAtOverride,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 fun TaskEntity.toDomain(): StudyTask = StudyTask(
@@ -168,7 +172,8 @@ fun TaskEntity.toDomain(): StudyTask = StudyTask(
 fun StudyTask.toEntity(
     syncStatusOverride: EntitySyncStatus = syncStatus.toEntity(),
     updatedAtOverride: Long = updatedAt,
-    isDeleted: Boolean = false
+    isDeleted: Boolean = false,
+    ownerUserId: String = ""
 ): TaskEntity = TaskEntity(
     id = id,
     title = title,
@@ -184,7 +189,8 @@ fun StudyTask.toEntity(
     reminderScheduledAt = reminderScheduledAt,
     syncStatus = syncStatusOverride,
     updatedAt = updatedAtOverride,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
 
 fun AcademicRecordEntity.toDomain(): AcademicRecord = AcademicRecord(
@@ -202,7 +208,8 @@ fun AcademicRecordEntity.toDomain(): AcademicRecord = AcademicRecord(
 fun AcademicRecord.toEntity(
     syncStatusOverride: EntitySyncStatus = syncStatus.toEntity(),
     updatedAtOverride: Long = updatedAt,
-    isDeleted: Boolean = false
+    isDeleted: Boolean = false,
+    ownerUserId: String = ""
 ): AcademicRecordEntity = AcademicRecordEntity(
     id = id,
     subjectName = subjectName,
@@ -213,5 +220,6 @@ fun AcademicRecord.toEntity(
     isInProgress = isInProgress,
     syncStatus = syncStatusOverride,
     updatedAt = updatedAtOverride,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    ownerUserId = ownerUserId
 )
